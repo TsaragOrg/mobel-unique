@@ -3227,7 +3227,39 @@ describe("Admin catalog pages", () => {
     expect(deleteButton.querySelector(".admin-delete-icon")).toBeInTheDocument();
     fireEvent.click(deleteButton);
 
-    const confirmButton = within(unusedCard).getByRole("button", {
+    expect(dependencies.deleteRenderCandidate).not.toHaveBeenCalled();
+    let confirmationDialog = screen.getByRole("alertdialog", {
+      name: `Supprimer la variante ${unusedCandidateId}`,
+    });
+    expect(confirmationDialog).toHaveClass(
+      "admin-alert-dialog",
+      "admin-candidate-delete-dialog",
+    );
+    expect(confirmationDialog.parentElement).toHaveClass(
+      "admin-dialog-scrim",
+      "admin-render-workbench-scrim",
+    );
+    fireEvent.click(
+      within(confirmationDialog).getByRole("button", {
+        name: `Annuler la suppression de la variante ${unusedCandidateId}`,
+      }),
+    );
+    expect(
+      screen.queryByRole("alertdialog", {
+        name: `Supprimer la variante ${unusedCandidateId}`,
+      }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("article", {
+        name: /Variante 00000000-0000-4000-8000-000000000909/i,
+      }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(deleteButton);
+    confirmationDialog = screen.getByRole("alertdialog", {
+      name: `Supprimer la variante ${unusedCandidateId}`,
+    });
+    const confirmButton = within(confirmationDialog).getByRole("button", {
       name: `Confirmer la suppression de la variante ${unusedCandidateId}`,
     });
     expect(
