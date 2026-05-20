@@ -24,9 +24,7 @@ describe("admin copy", () => {
       tags: "Étiquettes",
     });
     expect(ADMIN_COPY.shell.navigationAriaLabel).toBe("Administration");
-    expect(ADMIN_COPY.dashboard.actions.newSofa.label).toBe(
-      "Nouveau canapé",
-    );
+    expect(ADMIN_COPY.dashboard.actions).not.toHaveProperty("newSofa");
     expect(ADMIN_COPY.login.form.submitLabel).toBe("Se connecter");
     expect(ADMIN_COPY.login.form.emailLabel).toBe("Adresse e-mail");
     expect(ADMIN_COPY.login.form.passwordLabel).toBe("Mot de passe");
