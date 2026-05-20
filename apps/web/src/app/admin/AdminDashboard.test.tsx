@@ -90,8 +90,8 @@ describe("Admin dashboard", () => {
       within(catalogActions).getByRole("link", { name: "Simulations" }),
     ).toHaveAttribute("href", "/admin/analytics");
     expect(
-      within(catalogActions).getByRole("link", { name: "Nouveau canapé" }),
-    ).toHaveAttribute("href", "/admin/sofas/new");
+      within(catalogActions).queryByRole("link", { name: "Nouveau canapé" }),
+    ).not.toBeInTheDocument();
     expect(
       within(catalogActions).getByRole("link", { name: "Étiquettes" }),
     ).toHaveAttribute("href", "/admin/tags");
@@ -101,7 +101,7 @@ describe("Admin dashboard", () => {
     expect(
       within(catalogActions).queryByRole("link", { name: "Leads simulation" }),
     ).not.toBeInTheDocument();
-    expect(actionIcons).toHaveLength(5);
+    expect(actionIcons).toHaveLength(4);
     for (const icon of actionIcons) {
       expect(icon).toHaveAttribute("aria-hidden", "true");
     }

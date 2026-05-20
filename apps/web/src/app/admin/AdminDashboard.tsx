@@ -16,7 +16,6 @@ type DashboardState = "checking" | "forbidden" | "ready";
 type AdminActionIconName =
   | "analytics"
   | "sofas"
-  | "new-sofa"
   | "fabrics"
   | "tags";
 
@@ -222,22 +221,6 @@ export default function AdminDashboard({
             </span>
           </Link>
           <Link
-            aria-label={ADMIN_COPY.dashboard.actions.newSofa.label}
-            className="admin-action-card"
-            href="/admin/sofas/new"
-          >
-            <span className="admin-action-card-top">
-              <span className="admin-action-kicker">
-                {ADMIN_COPY.dashboard.actions.newSofa.kicker}
-              </span>
-              <AdminActionIcon name="new-sofa" />
-            </span>
-            <strong>{ADMIN_COPY.dashboard.actions.newSofa.label}</strong>
-            <span aria-hidden="true">
-              {ADMIN_COPY.dashboard.actions.newSofa.description}
-            </span>
-          </Link>
-          <Link
             aria-label={ADMIN_COPY.dashboard.actions.fabrics.label}
             className="admin-action-card"
             href="/admin/fabrics"
@@ -295,19 +278,6 @@ function AdminActionIcon({ name }: { name: AdminActionIconName }) {
         <path d="M9 16v-3a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3" />
         <path d="M7 25v3" />
         <path d="M25 25v3" />
-      </svg>
-    );
-  }
-
-  if (name === "new-sofa") {
-    return (
-      <svg aria-hidden="true" viewBox="0 0 32 32" className="admin-action-icon">
-        <path d="M7 18h13a4 4 0 0 1 4 4v4H4v-4a4 4 0 0 1 3-4Z" />
-        <path d="M8 18v-3a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3v3" />
-        <path d="M7 26v2" />
-        <path d="M22 26v2" />
-        <path d="M25 5v8" />
-        <path d="M21 9h8" />
       </svg>
     );
   }

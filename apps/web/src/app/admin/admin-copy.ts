@@ -259,11 +259,6 @@ export const ADMIN_COPY = {
         kicker: "Analyse",
         label: "Simulations",
       },
-      newSofa: {
-        description: "Commencer une nouvelle fiche canapé.",
-        kicker: "Création",
-        label: "Nouveau canapé",
-      },
       sofas: {
         description:
           "Gérer les fiches canapé, les dimensions et l'état de publication.",
