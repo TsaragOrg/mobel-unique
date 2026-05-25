@@ -20,11 +20,16 @@ describe("admin copy", () => {
     expect(ADMIN_COPY.shell.navigation).toMatchObject({
       dashboard: "Tableau de bord",
       fabrics: "Tissus",
+      settings: "Réglages",
       sofas: "Canapés",
       tags: "Étiquettes",
     });
     expect(ADMIN_COPY.shell.navigationAriaLabel).toBe("Administration");
     expect(ADMIN_COPY.dashboard.actions).not.toHaveProperty("newSofa");
+    expect(ADMIN_COPY.dashboard.actions.settings.label).toBe("Réglages");
+    expect(ADMIN_COPY.settings.labels.allowedVariables).toBe(
+      "Variables autorisées",
+    );
     expect(ADMIN_COPY.login.form.submitLabel).toBe("Se connecter");
     expect(ADMIN_COPY.login.form.emailLabel).toBe("Adresse e-mail");
     expect(ADMIN_COPY.login.form.passwordLabel).toBe("Mot de passe");
@@ -87,6 +92,9 @@ describe("admin copy", () => {
     );
     expect(formatAdminErrorCodeMessage("INVALID_STORAGE_ASSET_VARIANT")).toBe(
       "Cette variante d'aperçu n'est pas disponible.",
+    );
+    expect(formatAdminErrorCodeMessage("AI_PROMPT_NOT_FOUND")).toBe(
+      "Ce prompt IA est introuvable.",
     );
     expect(formatAdminErrorCodeMessage("SOFA_LIST_FAILED")).toBe(
       "Une erreur est survenue. Réessayez.",

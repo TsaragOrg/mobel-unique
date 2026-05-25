@@ -194,7 +194,8 @@ export function closestGeminiAspectRatio(
   }
 
   const targetRatio = widthPx / heightPx;
-  let best = GEMINI_SUPPORTED_ASPECT_RATIOS[0];
+  let best: (typeof GEMINI_SUPPORTED_ASPECT_RATIOS)[number] =
+    GEMINI_SUPPORTED_ASPECT_RATIOS[0];
   let bestDistance = Math.abs(best.width / best.height - targetRatio);
 
   for (const candidate of GEMINI_SUPPORTED_ASPECT_RATIOS.slice(1)) {

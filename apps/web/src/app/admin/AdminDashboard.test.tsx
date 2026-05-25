@@ -99,9 +99,12 @@ describe("Admin dashboard", () => {
       within(catalogActions).getByRole("link", { name: "Tissus" }),
     ).toHaveAttribute("href", "/admin/fabrics");
     expect(
+      within(catalogActions).getByRole("link", { name: "Réglages" }),
+    ).toHaveAttribute("href", "/admin/settings");
+    expect(
       within(catalogActions).queryByRole("link", { name: "Leads simulation" }),
     ).not.toBeInTheDocument();
-    expect(actionIcons).toHaveLength(4);
+    expect(actionIcons).toHaveLength(5);
     for (const icon of actionIcons) {
       expect(icon).toHaveAttribute("aria-hidden", "true");
     }

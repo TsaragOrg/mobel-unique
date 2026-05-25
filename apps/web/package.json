@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@mobel-unique/shared": "workspace:*",
     "@supabase/supabase-js": "^2.0.0",
     "heic-convert": "^2.1.0",
     "heic2any": "^0.0.4",

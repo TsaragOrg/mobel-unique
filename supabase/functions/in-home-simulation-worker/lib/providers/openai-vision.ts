@@ -18,11 +18,16 @@ import {
   OpenAIFetchTimeoutError,
   openaiFetchWithTimeout
 } from "./openai-fetch.ts";
+import { renderPromptTemplate } from "../prompt-template.ts";
 
 export const OPENAI_VISION_DEFAULT_MODEL = "gpt-5";
 
 const SYSTEM_PROMPT =
   "You are validating a customer-uploaded room photograph for an indoor furniture visualization service. Reply with strict JSON of shape {\"ok\": boolean, \"confidence\": number, \"failure_reason\": string}.";
+const DEFAULT_USER_PROMPT =
+  "Validate the attached residential room photo. Return strict JSON.";
+const VALIDATION_JSON_CONTRACT =
+  '{"ok": boolean, "confidence": number, "failure_reason": string}';
 
 export type VisionValidationRequest = {
   model: string;
@@ -80,6 +85,18 @@ export function buildVisionValidationRequest(
     ],
     response_format: { type: "json_object" }
   };
+}
+
+export function buildVisionValidationPrompt(
+  managedPromptBody?: string | null
+): string {
+  if (managedPromptBody && managedPromptBody.trim().length > 0) {
+    return renderPromptTemplate(managedPromptBody, {
+      json_contract: VALIDATION_JSON_CONTRACT
+    });
+  }
+
+  return DEFAULT_USER_PROMPT;
 }
 
 export function parseVisionValidationResponse(
@@ -173,8 +190,7 @@ export class OpenAIValidationProvider implements ValidationProvider {
     }
     this.apiKey = options.apiKey;
     this.modelId = options.model ?? OPENAI_VISION_DEFAULT_MODEL;
-    this.promptText = options.promptText ??
-      "Validate the attached residential room photo. Return strict JSON.";
+    this.promptText = options.promptText ?? buildVisionValidationPrompt();
     this.fetchTimeoutMs = options.fetchTimeoutMs;
   }
 

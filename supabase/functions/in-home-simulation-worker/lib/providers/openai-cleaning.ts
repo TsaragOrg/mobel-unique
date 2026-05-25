@@ -15,6 +15,7 @@ import {
   OpenAIFetchTimeoutError,
   openaiFetchWithTimeout
 } from "./openai-fetch.ts";
+import { renderPromptTemplate } from "../prompt-template.ts";
 
 export const OPENAI_CLEANING_DEFAULT_MODEL = "gpt-image-2";
 // `auto` lets the model match the input image dimensions where supported
@@ -26,6 +27,18 @@ export const OPENAI_CLEANING_DEFAULT_SIZE = "auto";
 // roughly in half versus the model default, which is required to fit
 // the cleaning fetch under the Edge Functions 150-second wall-clock.
 export const OPENAI_CLEANING_DEFAULT_QUALITY = "low";
+const DEFAULT_CLEANING_PROMPT =
+  "You are editing a residential room photograph with two strict rules. Rule 1 — REMOVE all movable items from the photo: sofas, chairs, tables, ottomans, shelving, lamps, beds, mattresses, rugs, plants, screens, decorations, and any other moveable items. Rule 2 — DO NOT ADD anything that is not already visible in the input. This is critical: if the input has no radiator, the output must have no radiator; if the input has no door on a wall, do not add a door; if the input has no window on a wall, do not add a window; do not invent furniture, fixtures, decoration, text, or any architectural element. Keep everything that already exists in the photo exactly as-is: the same walls, floor, ceiling, openings, fixtures, lighting, color cast, perspective, and focal length. Return only the edited photograph, with no captions, watermarks, or annotations.";
+
+export function buildCleaningPrompt(
+  managedPromptBody?: string | null
+): string {
+  if (managedPromptBody && managedPromptBody.trim().length > 0) {
+    return renderPromptTemplate(managedPromptBody, {});
+  }
+
+  return DEFAULT_CLEANING_PROMPT;
+}
 
 export type CleaningFormDataInput = {
   model: string;
@@ -174,8 +187,7 @@ export class OpenAICleaningProvider implements CleaningProvider {
     this.apiKey = options.apiKey;
     this.modelId = options.model ?? OPENAI_CLEANING_DEFAULT_MODEL;
     this.fetchTimeoutMs = options.fetchTimeoutMs;
-    this.promptText = options.promptText ??
-      "You are editing a residential room photograph with two strict rules. Rule 1 — REMOVE all movable items from the photo: sofas, chairs, tables, ottomans, shelving, lamps, beds, mattresses, rugs, plants, screens, decorations, and any other moveable items. Rule 2 — DO NOT ADD anything that is not already visible in the input. This is critical: if the input has no radiator, the output must have no radiator; if the input has no door on a wall, do not add a door; if the input has no window on a wall, do not add a window; do not invent furniture, fixtures, decoration, text, or any architectural element. Keep everything that already exists in the photo exactly as-is: the same walls, floor, ceiling, openings, fixtures, lighting, color cast, perspective, and focal length. Return only the edited photograph, with no captions, watermarks, or annotations.";
+    this.promptText = options.promptText ?? buildCleaningPrompt();
     this.size = options.size ?? OPENAI_CLEANING_DEFAULT_SIZE;
     this.quality = options.quality ?? OPENAI_CLEANING_DEFAULT_QUALITY;
   }

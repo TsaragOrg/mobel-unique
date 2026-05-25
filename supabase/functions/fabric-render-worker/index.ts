@@ -111,12 +111,23 @@ type ResolvedJob = {
   generation_mode: "initial" | "refine";
   prompt_note?: string | null;
   refine_prompt?: string | null;
+  prompt_body?: string | null;
+  prompt_definition_id?: string | null;
+  prompt_version_id?: string | null;
   provider_name?: string | null;
   provider_model?: string | null;
   prompt_version?: string | null;
   target_sofa: ResolvedAsset;
   fabric_reference: ResolvedAsset;
   refinement_source?: ResolvedAsset | null;
+};
+
+type ResolvedPrompt = {
+  prompt_body?: string | null;
+  prompt_definition_id?: string | null;
+  prompt_key?: string | null;
+  prompt_version?: string | null;
+  prompt_version_id?: string | null;
 };
 
 type ProviderName = "mock" | "gemini";
@@ -811,7 +822,7 @@ async function processClaimedJob(input: {
   providerConfig: WorkerProviderConfig;
   geminiApiKey?: string;
 }): Promise<Response> {
-  const resolvedJob = await callRpc<ResolvedJob>(
+  const resolvedJobInputs = await callRpc<ResolvedJob>(
     input.supabaseUrl,
     input.serviceRoleKey,
     "fabric_render_worker_resolve_inputs",
@@ -819,6 +830,18 @@ async function processClaimedJob(input: {
       job_id: input.jobId,
     },
   );
+  const resolvedPrompt = await callRpc<ResolvedPrompt>(
+    input.supabaseUrl,
+    input.serviceRoleKey,
+    "fabric_render_worker_resolve_prompt",
+    {
+      job_id: input.jobId,
+    },
+  );
+  const resolvedJob = {
+    ...resolvedJobInputs,
+    ...resolvedPrompt,
+  };
   const scratchDir = buildScratchDir(input.jobId);
   const uploadedOutputObjectPaths: string[] = [];
 
@@ -875,6 +898,7 @@ async function processClaimedJob(input: {
             geminiApiKey: input.geminiApiKey,
             generationMode: resolvedJob.generation_mode,
             providerModel: input.providerConfig.providerModel,
+            promptBody: resolvedJob.prompt_body,
             promptNote: resolvedJob.prompt_note,
             refinePrompt: resolvedJob.refine_prompt,
             refineSource: resolvedJob.refinement_source,
@@ -1107,6 +1131,7 @@ async function runGeminiProvider(input: {
   geminiApiKey?: string;
   generationMode: "initial" | "refine";
   providerModel: string;
+  promptBody?: string | null;
   promptNote?: string | null;
   refinePrompt?: string | null;
   fabricReference: ResolvedAsset;
@@ -1131,6 +1156,7 @@ async function runGeminiProvider(input: {
           model: input.providerModel,
           prompt: buildFabricRenderPrompt({
             generationMode: "initial",
+            managedPromptBody: input.promptBody,
             promptNote: input.promptNote,
           }),
           targetHeightPx: input.targetSofa.height_px,
@@ -1144,6 +1170,7 @@ async function runGeminiProvider(input: {
           generationMode: "refine",
           model: input.providerModel,
           prompt: buildFabricRenderRefinePrompt({
+            managedPromptBody: input.promptBody,
             refinePrompt: input.refinePrompt ?? "",
           }),
           refineSource: {

@@ -30,6 +30,10 @@ const ADMIN_NAV_ITEMS = [
     href: "/admin/tags",
     label: ADMIN_COPY.shell.navigation.tags,
   },
+  {
+    href: "/admin/settings",
+    label: ADMIN_COPY.shell.navigation.settings,
+  },
 ] as const;
 
 type AdminShellProps = {

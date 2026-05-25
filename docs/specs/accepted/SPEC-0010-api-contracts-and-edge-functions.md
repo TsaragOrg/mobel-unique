@@ -41,7 +41,7 @@ Define the MVP API contracts and Edge Function boundaries so that:
 - public visitors can browse published catalog data without seeing private data;
 - public visitors can verify an email address before creating in-home simulation jobs;
 - public visitors can create, poll, dimension, regenerate, and view retained simulation results through opaque access tokens and signed private URLs;
-- administrators can manage sofas, fabrics, tags, visual matrix columns, uploads, render coverage, publication, archives, fabric render jobs, candidates, and ZIP exports through server-side APIs;
+- administrators can manage sofas, fabrics, tags, visual matrix columns, uploads, render coverage, publication, archives, fabric render jobs, candidates, ZIP exports, and AI prompt settings through server-side APIs;
 - workers can be invoked by server-side infrastructure without exposing worker internals to browsers;
 - cleanup and maintenance jobs can run through protected internal APIs;
 - local, DEV, and PROD environments can use the same logical contracts while keeping credentials, queue names, buckets, and domains isolated.
@@ -72,7 +72,8 @@ This spec does not define:
 - final environment variable names and deployment platform settings;
 - exact frontend page layouts;
 - exact email provider, email template HTML, or sender identity;
-- exact AI prompts, provider parameters, or Gemini implementation details;
+- provider parameters, Gemini implementation details, or exact AI prompt wording
+  outside the managed prompt settings contract defined by `SPEC-0022`;
 - Shopify synchronization, Shopify product import, pricing, cart, checkout, orders, payment, or stock management;
 - public customer accounts or long-term customer galleries.
 
@@ -216,6 +217,7 @@ It owns:
 
 - public response assembly;
 - admin catalog mutations;
+- admin AI prompt settings mutations;
 - private upload orchestration;
 - publication transactions;
 - email verification and simulation sessions;
@@ -1158,6 +1160,53 @@ Returns export status, included render count, errors, and a signed private downl
 
 The signed URL must be short-lived and admin-only.
 
+## Admin AI Prompt Settings API
+
+`SPEC-0022` defines administrator-managed AI prompt settings. All prompt
+settings endpoints require admin authorization and must use server-side
+credentials for data access.
+
+### `GET /api/admin/ai-prompts`
+
+Lists prompt definitions with active version metadata. The response may include
+prompt keys, admin labels, workflow names, advanced flags, allowed variables,
+and active version metadata.
+
+### `GET /api/admin/ai-prompts/{prompt_key}`
+
+Returns one prompt definition, the active prompt body, allowed variables, and
+recent version history for admin editing.
+
+### `POST /api/admin/ai-prompts/{prompt_key}/validate`
+
+Validates a proposed prompt body without saving it. The response must identify
+unknown variables, missing required variables, malformed placeholders, blank
+bodies, and length violations.
+
+### `POST /api/admin/ai-prompts/{prompt_key}/preview`
+
+Renders a proposed prompt body using example values from the prompt definition.
+Preview responses are admin-only and must not call live providers.
+
+### `POST /api/admin/ai-prompts/{prompt_key}/versions`
+
+Creates and activates a new immutable prompt version in one transaction.
+
+### `POST /api/admin/ai-prompts/{prompt_key}/reset`
+
+Creates and activates a new prompt version copied from the seeded default
+version. Reset must preserve version history.
+
+Rules:
+
+- prompt settings endpoints must not expose service-role credentials, provider
+  keys, private storage paths, worker-only function URLs, or raw internal queue
+  identifiers;
+- public APIs must never expose prompt bodies or prompt variables;
+- saving a prompt must never mutate an existing prompt version body in place;
+- worker jobs and checkpoints must persist selected prompt version references
+  before provider work starts, as defined by `SPEC-0022`.
+
 ## Internal Worker And Cleanup APIs
 
 ### Worker Invocation
@@ -1308,6 +1357,9 @@ Implementation plans for this spec must add tests for:
 - fabric render job creation rejects invalid sofa, fabric, or visual matrix combinations;
 - fabric render job creation enforces `prompt_note` only for initial mode and
   `refine_prompt` only for refine mode;
+- admin prompt settings endpoints enforce admin authorization, validate allowed
+  variables, create immutable prompt versions, and never expose prompt settings
+  to public APIs;
 - fabric render worker success creates private candidates without auto-selecting them as current render;
 - admin candidate selection updates the current render cell only through the admin endpoint;
 - ZIP export can be requested for draft and published sofas;

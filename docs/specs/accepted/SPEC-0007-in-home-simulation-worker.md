@@ -43,6 +43,12 @@ after committing durable checkpoint state, scheduled cron is not part of the
 visitor-facing execution path, and expensive provider work is split into durable
 checkpoints.
 
+`CR-SPEC-0006-SPEC-0007-SPEC-0009-SPEC-0010-SPEC-0013 Admin AI Prompt
+Settings` and `SPEC-0022 Admin AI Prompt Settings` supersede the original
+source-code-only prompt ownership model. In-home prompts remain versioned and
+contract-bound, but prompt bodies may be managed through immutable admin prompt
+versions selected for durable checkpoints.
+
 A future domain-level `In-Home Simulation Flow` spec may emerge later to
 consolidate wizard rules, validation rules, dimension semantics, regeneration
 counting, and failure-state UX. This worker contract intentionally focuses on
@@ -799,10 +805,11 @@ Both families are versioned. The current pinned versions are:
   provider must all carry the same `sofa_placement_v003` string when
   the OpenAI placement template is bumped.
 
-Optional extra instructions may be appended as a prompt note, but they
-must not replace a base prompt. Markdown copies of the live prompt
-strings under `prompts/sofa_placement_v00x/` are documentation-only; the
-TypeScript constants in the worker code are the source of truth.
+Under `SPEC-0022`, prompt bodies are seeded from the current TypeScript prompt
+constants and then managed as immutable prompt versions. Durable checkpoints
+must persist the selected prompt version before provider work starts so later
+admin edits do not alter queued or in-progress simulation work. Markdown copies
+under `prompts/` remain documentation-only.
 
 The corners prompt must instruct the AI provider to:
 
@@ -1272,10 +1279,9 @@ represent followup work, not bugs:
   requires either a shape-aware measurement or accepting the
   measurement noise.
 - **Markdown copies** of `sofa_placement_v003` and `room_prep_v003`
-  prompts under `prompts/<version>/` are documentation-only. The
-  TypeScript constants in the worker code are the source of truth for
-  the prompt strings actually sent to the provider; do not assume the
-  markdown copies are kept in sync without explicit verification.
+  prompts under `prompts/<version>/` are documentation-only. Under
+  `SPEC-0022`, the seeded database prompt version is the source of truth for
+  provider calls once prompt settings are implemented.
 
 ## Open Questions
 
