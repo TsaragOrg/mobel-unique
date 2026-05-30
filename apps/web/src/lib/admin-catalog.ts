@@ -177,7 +177,9 @@ export interface AdminFabricRenderJobRecord {
   id: string;
   last_error_message: string | null;
   max_attempts: number;
+  prompt_definition_id?: string | null;
   prompt_note: string | null;
+  prompt_version_id?: string | null;
   prompt_version: string;
   queued_at: string | null;
   request_id: string;
@@ -218,6 +220,8 @@ export interface AdminFabricRenderCandidateRecord {
   is_current?: boolean;
   job_id: string;
   preview_url?: string | null;
+  prompt_definition_id?: string | null;
+  prompt_version_id?: string | null;
   prompt_version: string;
   provider_model: string;
   provider_name: string;
@@ -1409,7 +1413,10 @@ export function shapeFabricRenderJobResponse(
     id: stringOrNull(record.id),
     last_error_message: stringOrNull(record.last_error_message),
     max_attempts: numberOrNull(record.max_attempts),
+    prompt_definition_id: stringOrNull(record.prompt_definition_id),
     prompt_note: stringOrNull(record.prompt_note),
+    prompt_version: stringOrNull(record.prompt_version),
+    prompt_version_id: stringOrNull(record.prompt_version_id),
     queued_at: stringOrNull(record.queued_at),
     request_id: stringOrNull(record.request_id),
     refinement_source_asset_id: stringOrNull(record.refinement_source_asset_id),
@@ -1442,7 +1449,9 @@ export function shapeFabricRenderCandidateResponse(
     is_current: Boolean(record.is_current),
     job_id: stringOrNull(record.job_id),
     preview_url: null,
+    prompt_definition_id: stringOrNull(record.prompt_definition_id),
     prompt_version: stringOrNull(record.prompt_version),
+    prompt_version_id: stringOrNull(record.prompt_version_id),
     provider_model: stringOrNull(record.provider_model),
     provider_name: stringOrNull(record.provider_name),
     render_cell_id: stringOrNull(record.render_cell_id),
@@ -2045,7 +2054,11 @@ export function createSupabaseAdminCatalogStore(
         };
       }
 
-      const promptVersion = env.FABRIC_RENDER_PROMPT_VERSION ?? "v007";
+      const activePrompt = await fetchActiveFabricRenderPromptVersion(
+        client,
+        input.generation_mode,
+      );
+      const promptVersion = activePrompt.prompt_version;
       const promptNote =
         input.generation_mode === "initial"
           ? (input.prompt_note ?? null)
@@ -2085,8 +2098,10 @@ export function createSupabaseAdminCatalogStore(
           fabric_id: input.fabric_id,
           generation_mode: input.generation_mode,
           max_attempts: Number(env.FABRIC_RENDER_MAX_ATTEMPTS ?? 3),
+          prompt_definition_id: activePrompt.prompt_definition_id,
           prompt_note: promptNote,
           prompt_version: promptVersion,
+          prompt_version_id: activePrompt.prompt_version_id,
           queued_at: new Date().toISOString(),
           request_id: requestId,
           refinement_source_asset_id: refinementSourceAssetId,
@@ -2130,7 +2145,11 @@ export function createSupabaseAdminCatalogStore(
 
       const requestId = randomUUID();
       const now = new Date().toISOString();
-      const promptVersion = env.FABRIC_RENDER_PROMPT_VERSION ?? "v007";
+      const activePrompt = await fetchActiveFabricRenderPromptVersion(
+        client,
+        "initial",
+      );
+      const promptVersion = activePrompt.prompt_version;
       const fabricById = new Map(
         coverage.sofa_fabrics.map((sofaFabric) => [
           sofaFabric.fabric_id,
@@ -2165,8 +2184,10 @@ export function createSupabaseAdminCatalogStore(
           fabric_id: cell.fabric_id,
           generation_mode: "initial",
           max_attempts: Number(env.FABRIC_RENDER_MAX_ATTEMPTS ?? 3),
+          prompt_definition_id: activePrompt.prompt_definition_id,
           prompt_note: null,
           prompt_version: promptVersion,
+          prompt_version_id: activePrompt.prompt_version_id,
           queued_at: now,
           request_id: requestId,
           refinement_source_asset_id: null,
@@ -2331,8 +2352,10 @@ export function createSupabaseAdminCatalogStore(
           fabric_id: existingJob.fabric_id,
           generation_mode: existingJob.generation_mode,
           max_attempts: Number(env.FABRIC_RENDER_MAX_ATTEMPTS ?? 3),
+          prompt_definition_id: existingJob.prompt_definition_id,
           prompt_note: existingJob.prompt_note,
           prompt_version: existingJob.prompt_version,
+          prompt_version_id: existingJob.prompt_version_id,
           queued_at: new Date().toISOString(),
           request_id: requestId,
           refinement_source_asset_id: existingJob.refinement_source_asset_id,
@@ -3402,7 +3425,9 @@ const FABRIC_RENDER_JOB_SELECT_FIELDS = [
   "prompt_note",
   "refinement_source_asset_id",
   "refine_prompt",
+  "prompt_definition_id",
   "prompt_version",
+  "prompt_version_id",
   "status",
   "attempt_count",
   "max_attempts",
@@ -3429,7 +3454,9 @@ const FABRIC_RENDER_CANDIDATE_SELECT = [
   "refinement_source_asset_id",
   "provider_name",
   "provider_model",
+  "prompt_definition_id",
   "prompt_version",
+  "prompt_version_id",
   "sofa_id",
   "fabric_id",
   "visual_matrix_column_id",
@@ -6805,6 +6832,83 @@ async function createRenderCellForJob(
   }
 
   return data as AdminRenderCellRecord;
+}
+
+const FABRIC_RENDER_AI_PROMPT_KEYS = {
+  initial: "fabric_render.initial",
+  refine: "fabric_render.refine_wrapper",
+} as const;
+
+export function getFabricRenderPromptKeyForGenerationMode(
+  generationMode: "initial" | "refine",
+) {
+  return FABRIC_RENDER_AI_PROMPT_KEYS[generationMode];
+}
+
+export function formatAdminAiPromptVersionLabel(input: {
+  promptKey: string;
+  versionNumber: number;
+}) {
+  return `${input.promptKey}@${input.versionNumber}`;
+}
+
+async function fetchActiveFabricRenderPromptVersion(
+  client: SupabaseCatalogClient,
+  generationMode: "initial" | "refine",
+) {
+  const promptKey = getFabricRenderPromptKeyForGenerationMode(generationMode);
+  const { data: definition, error: definitionError } = await client
+    .from("ai_prompt_definitions")
+    .select("id,prompt_key,active_version_id")
+    .eq("prompt_key", promptKey)
+    .maybeSingle();
+
+  if (definitionError) {
+    throw mapSupabaseError(definitionError);
+  }
+
+  if (
+    !isRecord(definition) ||
+    typeof definition.id !== "string" ||
+    typeof definition.active_version_id !== "string"
+  ) {
+    throw new AdminCatalogOperationError({
+      code: "CATALOG_UNAVAILABLE",
+      message: "Active AI prompt version is unavailable.",
+      status: 500,
+    });
+  }
+
+  const { data: version, error: versionError } = await client
+    .from("ai_prompt_versions")
+    .select("id,version_number")
+    .eq("id", definition.active_version_id)
+    .maybeSingle();
+
+  if (versionError) {
+    throw mapSupabaseError(versionError);
+  }
+
+  if (
+    !isRecord(version) ||
+    typeof version.id !== "string" ||
+    typeof version.version_number !== "number"
+  ) {
+    throw new AdminCatalogOperationError({
+      code: "CATALOG_UNAVAILABLE",
+      message: "Active AI prompt version is unavailable.",
+      status: 500,
+    });
+  }
+
+  return {
+    prompt_definition_id: definition.id,
+    prompt_version: formatAdminAiPromptVersionLabel({
+      promptKey,
+      versionNumber: version.version_number,
+    }),
+    prompt_version_id: version.id,
+  };
 }
 
 async function findActiveFabricRenderJob(

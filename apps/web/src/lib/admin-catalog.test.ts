@@ -15,6 +15,8 @@ import {
   buildPublicRenderAssetObjectPath,
   buildPublicTagSlug,
   createSupabaseAdminCatalogStore,
+  formatAdminAiPromptVersionLabel,
+  getFabricRenderPromptKeyForGenerationMode,
   isMissingFabricRenderJobRequestIdColumnError,
   shapeFabricRenderCandidateResponse,
   shapeFabricRenderJobResponse,
@@ -161,8 +163,10 @@ const fabricRenderJobRecord = {
   id: "00000000-0000-4000-8000-000000000907",
   last_error_message: "Safe provider error",
   max_attempts: 3,
+  prompt_definition_id: "00000000-0000-4000-8000-000000000918",
   prompt_note: null,
   prompt_version: "v007",
+  prompt_version_id: "00000000-0000-4000-8000-000000000919",
   provider_key: "must-not-leak",
   queued_at: "2026-04-28T10:30:00.000Z",
   request_id: "00000000-0000-4000-8000-000000000917",
@@ -200,7 +204,9 @@ const fabricRenderCandidateRecord = {
   job_id: fabricRenderJobRecord.id,
   preview_url:
     "https://storage.example/signed/private-candidate-preview?token=short",
+  prompt_definition_id: "00000000-0000-4000-8000-000000000918",
   prompt_version: "v007",
+  prompt_version_id: "00000000-0000-4000-8000-000000000919",
   provider_key: "must-not-leak",
   provider_model: "mock-fabric-render-v1",
   provider_name: "mock",
@@ -212,6 +218,21 @@ const fabricRenderCandidateRecord = {
 };
 
 describe("admin catalog validation", () => {
+  it("selects versioned AI prompt definitions for fabric render job modes", () => {
+    expect(getFabricRenderPromptKeyForGenerationMode("initial")).toBe(
+      "fabric_render.initial",
+    );
+    expect(getFabricRenderPromptKeyForGenerationMode("refine")).toBe(
+      "fabric_render.refine_wrapper",
+    );
+    expect(
+      formatAdminAiPromptVersionLabel({
+        promptKey: "fabric_render.initial",
+        versionNumber: 3,
+      }),
+    ).toBe("fabric_render.initial@3");
+  });
+
   it("keeps fabric render provider ownership out of the admin API", () => {
     const source = readFileSync(
       join(process.cwd(), "src/lib/admin-catalog.ts"),
@@ -1209,7 +1230,9 @@ describe("admin catalog response shaping", () => {
       is_current: false,
       job_id: fabricRenderJobRecord.id,
       preview_url: null,
+      prompt_definition_id: "00000000-0000-4000-8000-000000000918",
       prompt_version: "v007",
+      prompt_version_id: "00000000-0000-4000-8000-000000000919",
       provider_model: "mock-fabric-render-v1",
       provider_name: "mock",
       render_cell_id: fabricRenderJobRecord.render_cell_id,

@@ -19,15 +19,23 @@
 
 import { Image } from "https://deno.land/x/imagescript@1.2.17/mod.ts";
 
-import { OpenAIValidationProvider } from "./providers/openai-vision.ts";
-import { OpenAICleaningProvider } from "./providers/openai-cleaning.ts";
 import {
+  buildVisionValidationPrompt,
+  OpenAIValidationProvider
+} from "./providers/openai-vision.ts";
+import {
+  buildCleaningPrompt,
+  OpenAICleaningProvider
+} from "./providers/openai-cleaning.ts";
+import {
+  buildCornersPrompt,
   OpenAICornersProvider,
   type CornersProvider,
   type CornersResult
 } from "./providers/openai-corners.ts";
 import { OpenAIPlacementProvider } from "./providers/openai-placement.ts";
 import {
+  buildMeasurementPrompt,
   OpenAIPlacementMeasurementProvider,
   type PlacementMeasurementProvider
 } from "./providers/openai-placement-measurement.ts";
@@ -107,6 +115,19 @@ export type Stage1Providers = {
 export type Stage2Providers = {
   placement: PlacementProvider;
   measurement: PlacementMeasurementProvider | null;
+};
+
+export type Stage1PromptBodies = {
+  validationPromptBody?: string | null;
+  cleaningPromptBody?: string | null;
+  cornersBackWallPromptBody?: string | null;
+  cornersCornerPromptBody?: string | null;
+};
+
+export type Stage2PromptBodies = {
+  placementBackWallPromptBody?: string | null;
+  placementCornerPromptBody?: string | null;
+  measurementPromptBody?: string | null;
 };
 
 export class MockValidationProvider implements ValidationProvider {
@@ -213,7 +234,8 @@ export function isProviderModeLive(value: string | null | undefined): boolean {
 
 export function selectStage1Providers(
   providerMode: string | null | undefined,
-  envGetter: (name: string) => string | undefined = () => undefined
+  envGetter: (name: string) => string | undefined = () => undefined,
+  promptBodies: Stage1PromptBodies = {}
 ): Stage1Providers {
   if (isProviderModeMock(providerMode)) {
     return {
@@ -235,14 +257,26 @@ export function selectStage1Providers(
     return {
       validation: new OpenAIValidationProvider({
         apiKey: openaiKey,
-        fetchTimeoutMs
+        fetchTimeoutMs,
+        promptText: buildVisionValidationPrompt(
+          promptBodies.validationPromptBody
+        )
       }),
       cleaning: new OpenAICleaningProvider({
         apiKey: openaiKey,
-        fetchTimeoutMs
+        fetchTimeoutMs,
+        promptText: buildCleaningPrompt(promptBodies.cleaningPromptBody)
       }),
       corners: new OpenAICornersProvider({
         apiKey: openaiKey,
+        backWallPrompt: buildCornersPrompt({
+          managedPromptBody: promptBodies.cornersBackWallPromptBody,
+          mode: "back_wall"
+        }),
+        cornerPrompt: buildCornersPrompt({
+          managedPromptBody: promptBodies.cornersCornerPromptBody,
+          mode: "corner"
+        }),
         fetchTimeoutMs
       })
     };
@@ -254,7 +288,8 @@ export function selectStage1Providers(
 
 export function selectStage2Providers(
   providerMode: string | null | undefined,
-  envGetter: (name: string) => string | undefined = () => undefined
+  envGetter: (name: string) => string | undefined = () => undefined,
+  promptBodies: Stage2PromptBodies = {}
 ): Stage2Providers {
   if (isProviderModeMock(providerMode)) {
     return {
@@ -274,11 +309,14 @@ export function selectStage2Providers(
     );
     const measurementProvider = new OpenAIPlacementMeasurementProvider({
       apiKey: openaiKey,
-      fetchTimeoutMs
+      fetchTimeoutMs,
+      promptText: buildMeasurementPrompt(promptBodies.measurementPromptBody)
     });
     return {
       placement: new OpenAIPlacementProvider({
         apiKey: openaiKey,
+        backWallPromptBody: promptBodies.placementBackWallPromptBody,
+        cornerPromptBody: promptBodies.placementCornerPromptBody,
         fetchTimeoutMs
       }),
       measurement: measurementProvider

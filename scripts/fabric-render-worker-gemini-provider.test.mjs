@@ -46,6 +46,19 @@ describe("fabric render Gemini provider helpers", () => {
     );
   });
 
+  it("renders managed initial prompt templates with allowed variables", () => {
+    const prompt = buildFabricRenderPrompt({
+      managedPromptBody:
+        "{{fabric_role_label}}\n{{target_sofa_role_label}}\n{{prompt_note_block}}",
+      promptNote: "Keep seams visible.",
+    });
+
+    expect(prompt).toContain("INPUT IMAGE 1 = FABRIC SOURCE ONLY.");
+    expect(prompt).toContain("INPUT IMAGE 2 = LOCKED TARGET PHOTO.");
+    expect(prompt).toContain("ADDITIONAL IMPORTANT NOTE FROM THIS RUN:");
+    expect(prompt).toContain("Keep seams visible.");
+  });
+
   it("builds a refine prompt wrapper without the fixed fabric transfer prompt", () => {
     const refinePrompt = buildFabricRenderRefinePrompt({
       refinePrompt: "Make the stripes thinner and closer together.",
@@ -59,6 +72,17 @@ describe("fabric render Gemini provider helpers", () => {
     expect(refinePrompt).toContain("Administrator refine instruction:");
     expect(refinePrompt).toContain(
       "Make the stripes thinner and closer together.",
+    );
+  });
+
+  it("renders managed refine prompt templates with the per-job refine instruction", () => {
+    const refinePrompt = buildFabricRenderRefinePrompt({
+      managedPromptBody: "Refine only this instruction: {{refine_prompt}}",
+      refinePrompt: "Reduce wrinkles on the left arm.",
+    });
+
+    expect(refinePrompt).toBe(
+      "Refine only this instruction: Reduce wrinkles on the left arm.",
     );
   });
 

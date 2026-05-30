@@ -17,7 +17,8 @@ type AdminActionIconName =
   | "analytics"
   | "sofas"
   | "fabrics"
-  | "tags";
+  | "tags"
+  | "settings";
 
 export interface AdminDashboardDependencies {
   clearTrustedDevice(): Promise<void>;
@@ -252,6 +253,22 @@ export default function AdminDashboard({
               {ADMIN_COPY.dashboard.actions.tags.description}
             </span>
           </Link>
+          <Link
+            aria-label={ADMIN_COPY.dashboard.actions.settings.label}
+            className="admin-action-card"
+            href="/admin/settings"
+          >
+            <span className="admin-action-card-top">
+              <span className="admin-action-kicker">
+                {ADMIN_COPY.dashboard.actions.settings.kicker}
+              </span>
+              <AdminActionIcon name="settings" />
+            </span>
+            <strong>{ADMIN_COPY.dashboard.actions.settings.label}</strong>
+            <span aria-hidden="true">
+              {ADMIN_COPY.dashboard.actions.settings.description}
+            </span>
+          </Link>
         </nav>
       </section>
     </AdminShell>
@@ -290,6 +307,22 @@ function AdminActionIcon({ name }: { name: AdminActionIconName }) {
         <path d="M18 5v22" />
         <path d="M5 13c4-2 7 2 11 0 4-2 7 2 11 0" />
         <path d="M5 21c4-2 7 2 11 0 4-2 7 2 11 0" />
+      </svg>
+    );
+  }
+
+  if (name === "settings") {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 32 32" className="admin-action-icon">
+        <circle cx="16" cy="16" r="4" />
+        <path d="M16 5v4" />
+        <path d="M16 23v4" />
+        <path d="M5 16h4" />
+        <path d="M23 16h4" />
+        <path d="m8.2 8.2 2.8 2.8" />
+        <path d="m21 21 2.8 2.8" />
+        <path d="m23.8 8.2-2.8 2.8" />
+        <path d="m11 21-2.8 2.8" />
       </svg>
     );
   }

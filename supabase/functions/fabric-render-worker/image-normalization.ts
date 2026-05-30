@@ -562,7 +562,7 @@ async function transformCompressionStream(
   format: CompressionFormat,
   mode: "compress" | "decompress",
 ): Promise<Uint8Array> {
-  const stream = new Blob([bytes]).stream();
+  const stream = new Blob([new Uint8Array(bytes).buffer]).stream();
   const transformed =
     mode === "compress"
       ? stream.pipeThrough(new CompressionStream(format))

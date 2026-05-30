@@ -34,6 +34,12 @@ render coverage review, publication readiness checks, and the MVP decision that
 publishing a sofa is the administrator's acceptance of the current visual
 matrix.
 
+`CR-SPEC-0006-SPEC-0007-SPEC-0009-SPEC-0010-SPEC-0013 Admin AI Prompt
+Settings` and `SPEC-0022 Admin AI Prompt Settings` supersede the original MVP
+assumption that the fabric render base prompt is source-code-only. The seeded
+default prompt remains versioned, but prompt bodies may now be managed through
+immutable admin prompt versions.
+
 The production implementation must use Supabase Edge Functions written in
 TypeScript on the Deno runtime, with Supabase Queues as the durable job queue.
 This spec does not copy code and does not approve any implementation change by
@@ -455,12 +461,17 @@ behavior.
 
 The first `initial` mode prompt version is `v007`.
 
-The worker must treat `v007` as a fixed versioned prompt asset. The base system
-prompt is not editable by administrators or operators in the MVP.
+The worker must treat the seeded `v007` content as the default versioned prompt
+asset for initial generation. Under `SPEC-0022`, the active fabric render
+initial prompt is selected from administrator-managed immutable prompt versions
+when a job is created. The selected prompt version must be persisted on the job
+and used by the worker even if the administrator edits the active prompt later.
 
 An administrator may add optional extra instructions as a prompt note for a
-specific `initial` generation request. The prompt note must be appended to the
-fixed base prompt and must not replace, weaken, or override the base prompt.
+specific `initial` generation request. The prompt note must be rendered through
+the approved prompt-note variable or equivalent managed prompt slot and must not
+silently replace required provider role labels, image input meaning, or output
+normalization requirements.
 
 The `initial` mode prompt must instruct the AI provider to:
 
@@ -494,7 +505,8 @@ For `initial` mode, the worker must send inputs in this order:
 
 1. fabric AI reference sofa image;
 2. target sofa image;
-3. assembled `v007` prompt.
+3. assembled managed prompt selected for the job, seeded from `v007` unless an
+   administrator-managed prompt version has superseded it.
 
 The worker must provide role labels or equivalent provider instructions so the
 provider understands that the first image is the material source and the second

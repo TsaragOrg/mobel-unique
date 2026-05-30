@@ -27,6 +27,8 @@ It follows:
   the separate consent-backed simulation lead dashboard. Admin simulation
   insight must now be built from anonymized simulation metadata, not retained
   email lead records.
+- `SPEC-0022 Admin AI Prompt Settings`, which adds protected admin settings
+  for versioned AI prompt management.
 
 This spec is expected to feed admin web implementation plans, route structure, component planning, frontend tests, and QA scenarios.
 
@@ -70,6 +72,7 @@ This spec includes:
 - publication, unpublication, archive, and destructive confirmation flows;
 - ZIP export request, status, and download flows;
 - protected simulation leads dashboard entry point and route boundary;
+- protected settings entry point and AI prompt settings workflow;
 - mobile admin behavior;
 - loading, empty, validation, error, stale data, and conflict states;
 - frontend testing requirements.
@@ -85,7 +88,8 @@ This spec does not define:
 - persistent admin audit tables;
 - final privacy wording, consent copy, retention legal basis, or abuse thresholds;
 - exact environment variable names or platform deployment settings;
-- AI provider prompts, model parameters, or provider billing behavior;
+- AI provider model parameters or provider billing behavior;
+- AI prompt settings beyond the admin prompt workflow defined by `SPEC-0022`;
 - direct Shopify API synchronization, product import, stock, pricing, cart, checkout, or orders;
 - customer accounts, saved galleries, or long-term customer simulation history.
 
@@ -138,6 +142,7 @@ The MVP admin frontend must expose these protected routes:
 | `/admin/tags`                | Manage reusable public tags.                                                         |
 | `/admin/leads`               | Consent-backed simulation leads dashboard defined by `SPEC-0020`.                   |
 | `/admin/operations`          | Lightweight operational overview placeholder and future simulation metadata surface. |
+| `/admin/settings`            | Protected settings area, including AI prompt settings defined by `SPEC-0022`.       |
 
 The sofa edit route owns the main per-sofa workflow and must expose sections for:
 
@@ -164,7 +169,8 @@ The protected admin shell must include:
 
 - current authenticated admin state or a compact account indicator;
 - logout action;
-- primary navigation to dashboard, sofas, fabrics, tags, leads, and operations;
+- primary navigation to dashboard, sofas, fabrics, tags, leads, operations, and
+  settings;
 - safe loading state while session validation runs;
 - safe unauthorized state;
 - mobile navigation that does not block core edit actions.
@@ -225,7 +231,8 @@ The dashboard must show:
 - render jobs needing attention when available from sofa render coverage data;
 - quick actions to create a sofa, create a fabric, open tags, and open the sofa list;
 - entry point to the simulation leads dashboard defined by `SPEC-0020`;
-- entry point to the lightweight operations page.
+- entry point to the lightweight operations page;
+- entry point to the settings page defined by `SPEC-0022`.
 
 Rules:
 
@@ -800,6 +807,42 @@ The page must not show:
 - customer galleries;
 - marketing reuse tools.
 
+## Page: Settings `/admin/settings`
+
+### Objective
+
+Provide protected administrator settings, starting with AI prompt management
+defined by `SPEC-0022`.
+
+### Required UI
+
+The settings page must show:
+
+- a settings section for AI prompts;
+- a list of managed prompt definitions grouped by workflow;
+- the selected prompt body editor;
+- the selected prompt's allowed variables;
+- active prompt version metadata;
+- validation feedback before save;
+- preview of the prompt rendered with example variable values;
+- version history metadata;
+- save and reset actions.
+
+### Behavior
+
+Rules:
+
+- the page must use only the first-party `/api/admin/*` facade;
+- the page must not expose provider keys, service-role credentials, private
+  storage paths, worker-only function URLs, queue ids, or raw worker internals;
+- saving a prompt must create a new immutable version, not edit the existing
+  active version in place;
+- reset must preserve history by creating a new active version copied from the
+  seeded default;
+- prompts with unknown variables, missing required variables, blank bodies, or
+  malformed placeholders must not be saved;
+- prompt settings must remain isolated per DEV and PROD environment.
+
 ## Admin Upload Pattern
 
 Admin uploads must use the signed upload flow from `SPEC-0010`.
@@ -943,8 +986,13 @@ Implementation plans for this spec must add tests for:
 - ZIP signed download URLs are not persisted as durable browser state;
 - `/admin/leads` follows `SPEC-0020` and does not expose private simulation
   artifacts, signed URLs, storage paths, or technical identifiers;
+- `/admin/settings` follows `SPEC-0022`, validates prompt variables, and saves
+  prompt edits only through the first-party admin API facade;
 - admin pages never display raw private storage paths, service-role keys, provider keys, or stack traces;
-- operations page does not display private simulation data until a future accepted API/privacy spec defines allowed fields.
+- operations page does not display private simulation data until a future accepted API/privacy spec defines allowed fields;
+- settings page exposes AI prompt settings only through the protected admin API
+  facade and never exposes provider keys, service credentials, or worker-only
+  internals.
 
 ## Acceptance Criteria
 
@@ -970,6 +1018,7 @@ Implementation plans for this spec must add tests for:
 - Worker outputs remain private until admin selection and publication logic create public copies.
 - Publication readiness, publish, unpublish, and archive flows are defined.
 - ZIP export request, status, and download flows are defined for draft and published sofas.
+- Settings and AI prompt management flows are defined through `SPEC-0022`.
 - The `/admin/leads` route is identified as the separate consent-backed lead
   dashboard owned by `SPEC-0020`.
 - Lightweight simulation operations are identified as a required future API/privacy-dependent surface and must not expose private simulation content before that contract exists.

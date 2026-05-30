@@ -949,7 +949,7 @@ button:disabled {
 }
 
 .catalog-filter-dialog-list {
-  align-content: start;
+  align-content: flex-start;
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
@@ -2172,8 +2172,7 @@ button:disabled {
   opacity: 1;
 }
 
-.simulation-photo-upload-room-frame
-  .simulation-photo-upload-room-guide-image {
+.simulation-photo-upload-room-frame .simulation-photo-upload-room-guide-image {
   background: #fbfaf7;
   height: 100%;
   object-fit: contain;
@@ -3830,6 +3829,338 @@ button:disabled {
   font-weight: 600;
 }
 
+.admin-settings-page {
+  display: grid;
+  gap: 22px;
+}
+
+.admin-settings-layout {
+  align-items: start;
+  display: grid;
+  gap: 24px;
+  grid-template-columns:
+    minmax(220px, 280px) minmax(420px, 1fr)
+    minmax(260px, 320px);
+}
+
+.admin-ai-prompt-list,
+.admin-ai-prompt-editor,
+.admin-ai-prompt-sidebar {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.admin-ai-prompt-list h2,
+.admin-ai-prompt-sidebar h2,
+.admin-ai-prompt-preview h3,
+.admin-ai-version-body h3 {
+  color: var(--admin-ink, #0b0b0b);
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.admin-ai-prompt-list h3 {
+  color: var(--admin-soft, #8a8a8a);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.admin-ai-prompt-list-buttons,
+.admin-ai-variable-list,
+.admin-ai-version-list {
+  display: grid;
+  gap: 8px;
+}
+
+.admin-ai-prompt-list-group {
+  border-top: 1px solid var(--admin-line, #dfdfdf);
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+}
+
+.admin-ai-prompt-list-button {
+  background: #ffffff;
+  border: 1px solid var(--admin-line, #dfdfdf);
+  border-radius: 6px;
+  color: var(--admin-ink, #0b0b0b);
+  display: grid;
+  gap: 5px;
+  min-height: 64px;
+  padding: 12px;
+  text-align: left;
+  width: 100%;
+}
+
+.admin-ai-prompt-list-button:hover,
+.admin-ai-prompt-list-button-active {
+  background: #fbfbfa;
+  border-color: var(--admin-ink, #0b0b0b);
+}
+
+.admin-ai-prompt-list-button-active {
+  box-shadow: inset 3px 0 0 var(--admin-ink, #0b0b0b);
+}
+
+.admin-ai-prompt-list-button span {
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.admin-ai-prompt-list-button small,
+.admin-ai-prompt-meta span,
+.admin-settings-help,
+.admin-ai-variable small,
+.admin-ai-version span,
+.admin-ai-version-badges span {
+  color: var(--admin-muted, #5b5b5b);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.admin-ai-prompt-editor {
+  background: #ffffff;
+  border: 1px solid var(--admin-line, #dfdfdf);
+  border-radius: 8px;
+  padding: 18px;
+}
+
+.admin-ai-prompt-editor-heading {
+  align-items: flex-start;
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+}
+
+.admin-ai-prompt-editor-heading h2 {
+  color: var(--admin-ink, #0b0b0b);
+  font-size: 1.45rem;
+  font-weight: 450;
+  line-height: 1.15;
+  margin: 0;
+}
+
+.admin-ai-prompt-editor-heading p:last-child {
+  color: var(--admin-muted, #5b5b5b);
+  line-height: 1.5;
+  margin: 8px 0 0;
+  max-width: 620px;
+}
+
+.admin-ai-prompt-meta {
+  align-items: flex-end;
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.admin-ai-prompt-meta span {
+  border: 1px solid var(--admin-line, #dfdfdf);
+  border-radius: 999px;
+  padding: 4px 8px;
+}
+
+.admin-ai-prompt-body-field textarea {
+  font-family:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+    monospace;
+  line-height: 1.5;
+  min-height: 360px;
+  resize: vertical;
+}
+
+.admin-settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.admin-settings-validation {
+  border-top: 1px solid var(--admin-line, #dfdfdf);
+  color: #8d1f1f;
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-top: 12px;
+}
+
+.admin-settings-validation-ok {
+  color: #0e5f50;
+}
+
+.admin-settings-validation ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.admin-ai-prompt-preview {
+  display: grid;
+  gap: 8px;
+}
+
+.admin-ai-prompt-preview pre {
+  background: #fbfbfa;
+  border: 1px solid var(--admin-line, #dfdfdf);
+  border-radius: 8px;
+  color: var(--admin-ink, #0b0b0b);
+  line-height: 1.5;
+  margin: 0;
+  max-height: 320px;
+  overflow: auto;
+  padding: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.admin-ai-prompt-sidebar {
+  align-content: start;
+  gap: 18px;
+}
+
+.admin-ai-prompt-sidebar section {
+  border-top: 1px solid var(--admin-line, #dfdfdf);
+  display: grid;
+  gap: 12px;
+  padding-top: 14px;
+}
+
+.admin-ai-variable,
+.admin-ai-version {
+  border: 1px solid var(--admin-line, #dfdfdf);
+  border-radius: 8px;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+}
+
+.admin-ai-variable div {
+  display: grid;
+  gap: 3px;
+}
+
+.admin-ai-variable strong {
+  color: var(--admin-ink, #0b0b0b);
+  font-family:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+    monospace;
+  font-size: 0.86rem;
+  line-height: 1.3;
+  word-break: break-word;
+}
+
+.admin-ai-variable span,
+.admin-ai-version strong {
+  color: var(--admin-ink, #0b0b0b);
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+
+.admin-ai-variable p,
+.admin-ai-version p {
+  color: var(--admin-muted, #5b5b5b);
+  font-size: 0.84rem;
+  line-height: 1.45;
+  margin: 0;
+}
+
+.admin-ai-variable .admin-secondary-button {
+  justify-self: start;
+}
+
+.admin-ai-version-button {
+  background: transparent;
+  border: 0;
+  color: var(--admin-ink, #0b0b0b);
+  justify-content: flex-start;
+  min-height: 0;
+  padding: 0;
+  text-align: left;
+}
+
+.admin-ai-version-button-active strong {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.admin-ai-version-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.admin-ai-version-badges span {
+  border: 1px solid var(--admin-line, #dfdfdf);
+  border-radius: 999px;
+  padding: 3px 7px;
+}
+
+.admin-ai-version-body {
+  display: grid;
+  gap: 10px;
+}
+
+.admin-ai-version-body pre {
+  background: #fbfbfa;
+  border: 1px solid var(--admin-line, #dfdfdf);
+  border-radius: 8px;
+  color: var(--admin-ink, #0b0b0b);
+  font-family:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+    monospace;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  margin: 0;
+  max-height: 260px;
+  overflow: auto;
+  padding: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.admin-ai-version-body .admin-primary-button {
+  justify-self: start;
+}
+
+@media (max-width: 1120px) {
+  .admin-settings-layout {
+    grid-template-columns: minmax(180px, 0.7fr) minmax(0, 1.3fr);
+  }
+
+  .admin-ai-prompt-sidebar {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .admin-settings-layout,
+  .admin-ai-prompt-sidebar {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-ai-prompt-sidebar {
+    grid-column: auto;
+  }
+
+  .admin-ai-prompt-editor-heading {
+    flex-direction: column;
+  }
+
+  .admin-ai-prompt-meta {
+    align-items: flex-start;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}
+
 .admin-list-page .admin-page-header {
   margin-bottom: 4px;
 }
@@ -4045,10 +4376,9 @@ button:disabled {
   color: var(--admin-muted, #5b5b5b);
   display: grid;
   gap: 16px;
-  grid-template-columns: minmax(96px, 0.5fr) minmax(120px, 0.7fr) minmax(
-      120px,
-      0.65fr
-    ) minmax(176px, 1fr);
+  grid-template-columns:
+    minmax(96px, 0.5fr) minmax(120px, 0.7fr) minmax(120px, 0.65fr)
+    minmax(176px, 1fr);
 }
 
 .admin-sofa-list-details > span {
@@ -6481,10 +6811,9 @@ button:disabled {
 
 .admin-tag-row {
   gap: 16px;
-  grid-template-columns: minmax(260px, 1fr) minmax(
-      150px,
-      max-content
-    ) max-content;
+  grid-template-columns:
+    minmax(260px, 1fr) minmax(150px, max-content)
+    max-content;
   padding: 14px 0;
 }
 

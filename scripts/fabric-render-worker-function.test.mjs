@@ -21,6 +21,7 @@ describe("fabric render worker Edge Function", () => {
     expect(source).toContain("fabric_render_worker_request_status");
     expect(source).toContain("fabric_render_worker_claim_one_for_request");
     expect(source).toContain("fabric_render_worker_resolve_inputs");
+    expect(source).toContain("fabric_render_worker_resolve_prompt");
     expect(source).toContain("fabric_render_worker_succeed");
     expect(source).toContain("fabric_render_worker_fail");
     expect(source).not.toContain("fabric_render_worker_claim_next");
@@ -217,6 +218,7 @@ describe("fabric render worker Edge Function", () => {
     const source = await readFile(functionPath, "utf8");
 
     expect(source).toContain("refinePrompt: resolvedJob.refine_prompt");
+    expect(source).toContain("promptBody: resolvedJob.prompt_body");
     expect(source).not.toContain("input.refinePrompt ?? input.promptNote");
     expect(source).toContain("buildFabricRenderRefinePrompt");
   });

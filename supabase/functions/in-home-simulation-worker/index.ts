@@ -107,6 +107,7 @@ type WorkerResponse = {
 };
 
 type RoomPrepClaimRow = {
+  checkpoint_id: string;
   job_id: string;
   storage_prefix: string;
   customer_room_original_path: string | null;
@@ -118,6 +119,7 @@ type RoomPrepClaimRow = {
 };
 
 type PlacementClaimRow = {
+  checkpoint_id: string;
   job_id: string;
   storage_prefix: string;
   room_cleaned_path: string | null;
@@ -169,6 +171,19 @@ type CheckpointDispatchRow = {
 type StorageAssetObjectRow = {
   bucket_id: string;
   object_path: string;
+};
+
+type ResolvedInHomePrompt = {
+  prompt_key: string | null;
+  prompt_body: string | null;
+  prompt_definition_id: string | null;
+  prompt_version_id: string | null;
+  version_number: number | null;
+};
+
+type PromptRefs = {
+  prompt_definition_id: string | null;
+  prompt_version_id: string | null;
 };
 
 type CheckpointCompletion = {
@@ -381,6 +396,124 @@ async function callRpc<T>(
   const text = await response.text();
   if (!text) return null as T;
   return JSON.parse(text) as T;
+}
+
+async function resolveInHomeCheckpointPrompt(
+  supabaseUrl: string,
+  serviceRoleKey: string,
+  checkpointId: string,
+  promptKey: string
+): Promise<ResolvedInHomePrompt> {
+  const resolved = await callRpc<ResolvedInHomePrompt>(
+    supabaseUrl,
+    serviceRoleKey,
+    "in_home_simulation_resolve_checkpoint_prompt",
+    {
+      p_checkpoint_id: checkpointId,
+      p_prompt_key: promptKey
+    }
+  );
+
+  if (!resolved || typeof resolved.prompt_body !== "string") {
+    throw new Error(`AI prompt ${promptKey} did not resolve for checkpoint ${checkpointId}`);
+  }
+
+  return resolved;
+}
+
+function inHomeCornersPromptKey(
+  mode: "back_wall" | "corner"
+): "in_home.corners.back_wall" | "in_home.corners.corner" {
+  return mode === "corner"
+    ? "in_home.corners.corner"
+    : "in_home.corners.back_wall";
+}
+
+function inHomePlacementPromptKey(
+  mode: "back_wall" | "corner"
+): "in_home.placement.back_wall" | "in_home.placement.corner" {
+  return mode === "corner"
+    ? "in_home.placement.corner"
+    : "in_home.placement.back_wall";
+}
+
+async function fetchPlacementGenerationPromptRefs(
+  supabaseUrl: string,
+  serviceRoleKey: string,
+  claim: PlacementClaimRow,
+  generationIndex: number
+): Promise<PromptRefs | null> {
+  const select = [
+    "generation_index",
+    "prompt_definition_id",
+    "prompt_version_id"
+  ].join(",");
+  const response = await supabaseFetchWithTimeout(
+    `${supabaseUrl}/rest/v1/in_home_simulation_checkpoints?in_home_simulation_job_id=eq.${claim.job_id}&checkpoint_key=eq.placement_generation&select=${select}&order=updated_at.desc&limit=10`,
+    {
+      method: "GET",
+      headers: {
+        "Accept": "application/json",
+        "Authorization": `Bearer ${serviceRoleKey}`,
+        "apikey": serviceRoleKey
+      }
+    }
+  );
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(
+      `placement prompt refs lookup failed for job ${claim.job_id}: HTTP ${response.status} ${text}`
+    );
+  }
+  const rows = await response.json() as Array<
+    PromptRefs & { generation_index?: number | null }
+  >;
+  const row = rows.find((candidate) =>
+    candidate.generation_index === generationIndex ||
+    (generationIndex === 0 && candidate.generation_index === null)
+  );
+  if (!row || !row.prompt_definition_id || !row.prompt_version_id) {
+    return null;
+  }
+  return {
+    prompt_definition_id: row.prompt_definition_id,
+    prompt_version_id: row.prompt_version_id
+  };
+}
+
+async function persistSimulationGeneratedOutputPromptRefs(
+  supabaseUrl: string,
+  serviceRoleKey: string,
+  claim: PlacementClaimRow,
+  generationIndex: number,
+  promptRefs: PromptRefs | null
+): Promise<void> {
+  if (!promptRefs?.prompt_definition_id || !promptRefs.prompt_version_id) {
+    return;
+  }
+
+  const response = await supabaseFetchWithTimeout(
+    `${supabaseUrl}/rest/v1/simulation_generated_outputs?in_home_simulation_job_id=eq.${claim.job_id}&generation_index=eq.${generationIndex}`,
+    {
+      method: "PATCH",
+      headers: {
+        "Authorization": `Bearer ${serviceRoleKey}`,
+        "Content-Type": "application/json",
+        "apikey": serviceRoleKey,
+        "Prefer": "return=minimal"
+      },
+      body: JSON.stringify({
+        prompt_definition_id: promptRefs.prompt_definition_id,
+        prompt_version_id: promptRefs.prompt_version_id
+      })
+    }
+  );
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(
+      `generated output prompt refs update failed for job ${claim.job_id}: HTTP ${response.status} ${text}`
+    );
+  }
 }
 
 async function claimCheckpointJob(
@@ -942,9 +1075,16 @@ async function runValidateCheckpoint(
   });
 
   const providerMode = Deno.env.get("IN_HOME_SIMULATION_PROVIDER_MODE");
+  const validationPrompt = await resolveInHomeCheckpointPrompt(
+    supabaseUrl,
+    serviceRoleKey,
+    claim.checkpoint_id,
+    "in_home.room_validation"
+  );
   const providers = selectStage1Providers(
     providerMode,
-    (name) => Deno.env.get(name) ?? undefined
+    (name) => Deno.env.get(name) ?? undefined,
+    { validationPromptBody: validationPrompt.prompt_body }
   );
 
   const costMeter = makeSupabaseCostMeterClient({
@@ -1214,9 +1354,16 @@ async function runCleaningCheckpoint(
   });
 
   const providerMode = Deno.env.get("IN_HOME_SIMULATION_PROVIDER_MODE");
+  const cleaningPrompt = await resolveInHomeCheckpointPrompt(
+    supabaseUrl,
+    serviceRoleKey,
+    claim.checkpoint_id,
+    "in_home.room_cleaning"
+  );
   const providers = selectStage1Providers(
     providerMode,
-    (name) => Deno.env.get(name) ?? undefined
+    (name) => Deno.env.get(name) ?? undefined,
+    { cleaningPromptBody: cleaningPrompt.prompt_body }
   );
 
   const costMeter = makeSupabaseCostMeterClient({
@@ -1420,10 +1567,20 @@ async function runCornersCheckpoint(
     worker_identifier: workerIdentifier
   });
 
+  const mode: "back_wall" | "corner" = claim.room_geometry_mode;
+  const cornersPrompt = await resolveInHomeCheckpointPrompt(
+    supabaseUrl,
+    serviceRoleKey,
+    claim.checkpoint_id,
+    inHomeCornersPromptKey(mode)
+  );
   const providerMode = Deno.env.get("IN_HOME_SIMULATION_PROVIDER_MODE");
   const providers = selectStage1Providers(
     providerMode,
-    (name) => Deno.env.get(name) ?? undefined
+    (name) => Deno.env.get(name) ?? undefined,
+    mode === "corner"
+      ? { cornersCornerPromptBody: cornersPrompt.prompt_body }
+      : { cornersBackWallPromptBody: cornersPrompt.prompt_body }
   );
 
   const costMeter = makeSupabaseCostMeterClient({
@@ -1469,8 +1626,6 @@ async function runCornersCheckpoint(
       throw new Error(`cleaning_artifact_missing: ${message}`);
     }
     await Deno.writeFile(`${scratchDir}/room_cleaned.png`, cleanedBytes);
-
-    const mode: "back_wall" | "corner" = claim.room_geometry_mode;
 
     logWorkerStep("room_corners_provider_started", {
       job_id: claim.job_id,
@@ -1927,9 +2082,18 @@ async function processPlacementJob(
   });
 
   const providerMode = Deno.env.get("IN_HOME_SIMULATION_PROVIDER_MODE");
+  const placementPrompt = await resolveInHomeCheckpointPrompt(
+    supabaseUrl,
+    serviceRoleKey,
+    claim.checkpoint_id,
+    inHomePlacementPromptKey(claim.room_geometry_mode)
+  );
   const providers = selectStage2Providers(
     providerMode,
-    (name) => Deno.env.get(name) ?? undefined
+    (name) => Deno.env.get(name) ?? undefined,
+    claim.room_geometry_mode === "corner"
+      ? { placementCornerPromptBody: placementPrompt.prompt_body }
+      : { placementBackWallPromptBody: placementPrompt.prompt_body }
   );
 
   const costMeter = makeSupabaseCostMeterClient({
@@ -2311,6 +2475,19 @@ async function runPlacementFinalizeCheckpoint(
         prepared_sofa_path: claim.prepared_sofa_path
       }
     );
+    const promptRefs = await fetchPlacementGenerationPromptRefs(
+      supabaseUrl,
+      serviceRoleKey,
+      claim,
+      generationIndex
+    );
+    await persistSimulationGeneratedOutputPromptRefs(
+      supabaseUrl,
+      serviceRoleKey,
+      claim,
+      generationIndex,
+      promptRefs
+    );
     logWorkerStep("placement_persisted", {
       generation_index: generationIndex,
       job_id: claim.job_id,
@@ -2375,9 +2552,16 @@ async function runPlacementMeasurementCheckpoint(
     position
   });
   const providerMode = Deno.env.get("IN_HOME_SIMULATION_PROVIDER_MODE");
+  const measurementPrompt = await resolveInHomeCheckpointPrompt(
+    supabaseUrl,
+    serviceRoleKey,
+    claim.checkpoint_id,
+    "in_home.placement_measurement"
+  );
   const providers = selectStage2Providers(
     providerMode,
-    (name) => Deno.env.get(name) ?? undefined
+    (name) => Deno.env.get(name) ?? undefined,
+    { measurementPromptBody: measurementPrompt.prompt_body }
   );
 
   if (!targets || !providers.measurement) {
@@ -2527,6 +2711,7 @@ function roomPrepClaimFromCheckpoint(
     );
   }
   return {
+    checkpoint_id: claim.checkpoint_id,
     job_id: claim.job_id,
     storage_prefix: claim.storage_prefix,
     customer_room_original_path: claim.customer_room_original_path,
@@ -2547,6 +2732,7 @@ function placementClaimFromCheckpoint(
     );
   }
   return {
+    checkpoint_id: claim.checkpoint_id,
     job_id: claim.job_id,
     storage_prefix: claim.storage_prefix,
     room_cleaned_path: claim.room_cleaned_path,
