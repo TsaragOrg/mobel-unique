@@ -1,3 +1,12 @@
+/*
+RU: Этот файл проверяет экран настроек администратора.
+RU: Пользователь видит страницу Reglages с prompt IA и списком переменных.
+RU: Пользователь может менять prompt, проверять его, смотреть пример и сохранять.
+FR: Ce fichier verifie l'ecran des reglages administrateur.
+FR: L'utilisateur voit la page Reglages avec le prompt IA et la liste des variables.
+FR: L'utilisateur peut modifier le prompt, le verifier, voir un exemple et enregistrer.
+*/
+
 import {
   cleanup,
   fireEvent,
@@ -23,6 +32,8 @@ afterEach(() => {
   cleanup();
 });
 
+// RU: Эти данные похожи на ответ сервера с активным prompt и скрытой историей.
+// FR: Ces donnees ressemblent a la reponse du serveur avec le prompt actif et l'historique cache.
 const promptDetail: AdminPromptDetail = {
   active_version: {
     activated_at: "2026-05-22T08:00:00.000Z",
@@ -106,6 +117,8 @@ const promptDetail: AdminPromptDetail = {
   workflow: "in_home_simulation",
 };
 
+// RU: Этот пункт нужен для списка prompt в левой колонке.
+// FR: Cet element sert a la liste des prompts dans la colonne de gauche.
 const promptListItem: AdminPromptListItem = {
   active_version: promptDetail.active_version,
   admin_description: promptDetail.admin_description,
@@ -117,6 +130,8 @@ const promptListItem: AdminPromptListItem = {
   workflow: promptDetail.workflow,
 };
 
+// RU: Этот второй пункт помогает проверить группировку prompt по типу работы.
+// FR: Ce deuxieme element aide a verifier le classement des prompts par type de travail.
 const fabricPromptListItem: AdminPromptListItem = {
   active_version: null,
   admin_description: "Base material-transfer prompt.",
@@ -132,7 +147,6 @@ function createDependencies(
   overrides: Partial<AdminSettingsPageDependencies> = {},
 ): AdminSettingsPageDependencies {
   return {
-    activateAiPromptVersion: vi.fn(async () => promptDetail),
     clearTrustedDevice: vi.fn(async () => {}),
     getAccessToken: vi.fn(async () => "admin-token"),
     getAiPrompt: vi.fn(async () => promptDetail),
@@ -175,7 +189,7 @@ describe("Admin settings page", () => {
     expect(dependencies.listAiPrompts).not.toHaveBeenCalled();
   });
 
-  it("loads AI prompt settings with body, variables, and history", async () => {
+  it("loads AI prompt settings with body and variables without showing prompt versions", async () => {
     const dependencies = createDependencies();
 
     render(<AdminSettingsPage dependencies={dependencies} />);
@@ -196,7 +210,17 @@ describe("Admin settings page", () => {
       "Place a sofa {{sofa_width}}m wide in a {{room_width}}m room.",
     );
     expect(screen.getByText("{{room_width}}")).toBeInTheDocument();
-    expect(screen.getByText("Tighten sizing.")).toBeInTheDocument();
+    expect(screen.queryByText("Version active")).not.toBeInTheDocument();
+    expect(screen.queryByText("Historique")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Version 1" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Version 2" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Rendre active" })).toBeNull();
+    expect(
+      screen.queryByText(
+        "Default placement prompt using {{sofa_width}} and {{room_width}}.",
+      ),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Tighten sizing.")).not.toBeInTheDocument();
     expect(document.body.textContent).not.toContain("service_role");
     expect(document.body.textContent).not.toContain("object_path");
   });
@@ -282,43 +306,6 @@ describe("Admin settings page", () => {
     ).toBeInTheDocument();
   });
 
-  it("selects existing versions and can activate one without creating a copy", async () => {
-    const activateAiPromptVersion = vi.fn(async () => ({
-      ...promptDetail,
-      active_version: {
-        ...promptDetail.versions[1],
-        body: promptDetail.versions[1].body,
-      },
-      active_version_id: promptDetail.versions[1].id,
-    }));
-    const dependencies = createDependencies({
-      activateAiPromptVersion,
-    });
-
-    render(<AdminSettingsPage dependencies={dependencies} />);
-
-    fireEvent.click(await screen.findByRole("button", { name: "Version 1" }));
-
-    expect(
-      screen.getByText(
-        "Default placement prompt using {{sofa_width}} and {{room_width}}.",
-      ),
-    ).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Rendre active" }));
-
-    await waitFor(() => {
-      expect(activateAiPromptVersion).toHaveBeenCalledWith(
-        "admin-token",
-        "in_home.placement.back_wall",
-        "00000000-0000-4000-8000-000000000603",
-      );
-    });
-    expect(
-      await screen.findByText("Version active mise à jour."),
-    ).toBeInTheDocument();
-  });
-
   it("saves a new prompt version and resets by activating the seeded default", async () => {
     const dependencies = createDependencies();
 
@@ -348,7 +335,7 @@ describe("Admin settings page", () => {
       );
     });
     expect(
-      await screen.findByText("Nouvelle version active."),
+      await screen.findByText("Prompt enregistré."),
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Réinitialiser" }));

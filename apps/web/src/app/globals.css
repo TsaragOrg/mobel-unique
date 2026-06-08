@@ -3853,8 +3853,7 @@ button:disabled {
 
 .admin-ai-prompt-list h2,
 .admin-ai-prompt-sidebar h2,
-.admin-ai-prompt-preview h3,
-.admin-ai-version-body h3 {
+.admin-ai-prompt-preview h3 {
   color: var(--admin-ink, #0b0b0b);
   font-size: 1rem;
   font-weight: 600;
@@ -3872,8 +3871,7 @@ button:disabled {
 }
 
 .admin-ai-prompt-list-buttons,
-.admin-ai-variable-list,
-.admin-ai-version-list {
+.admin-ai-variable-list {
   display: grid;
   gap: 8px;
 }
@@ -3892,6 +3890,8 @@ button:disabled {
   color: var(--admin-ink, #0b0b0b);
   display: grid;
   gap: 5px;
+  justify-content: stretch;
+  justify-items: start;
   min-height: 64px;
   padding: 12px;
   text-align: left;
@@ -3914,12 +3914,16 @@ button:disabled {
   line-height: 1.25;
 }
 
+.admin-ai-prompt-list-button span,
+.admin-ai-prompt-list-button small {
+  justify-self: start;
+  text-align: left;
+}
+
 .admin-ai-prompt-list-button small,
 .admin-ai-prompt-meta span,
 .admin-settings-help,
-.admin-ai-variable small,
-.admin-ai-version span,
-.admin-ai-version-badges span {
+.admin-ai-variable small {
   color: var(--admin-muted, #5b5b5b);
   font-size: 0.78rem;
   line-height: 1.4;
@@ -4053,8 +4057,7 @@ button:disabled {
   padding-top: 14px;
 }
 
-.admin-ai-variable,
-.admin-ai-version {
+.admin-ai-variable {
   border: 1px solid var(--admin-line, #dfdfdf);
   border-radius: 8px;
   display: grid;
@@ -4077,15 +4080,13 @@ button:disabled {
   word-break: break-word;
 }
 
-.admin-ai-variable span,
-.admin-ai-version strong {
+.admin-ai-variable span {
   color: var(--admin-ink, #0b0b0b);
   font-size: 0.88rem;
   line-height: 1.35;
 }
 
-.admin-ai-variable p,
-.admin-ai-version p {
+.admin-ai-variable p {
   color: var(--admin-muted, #5b5b5b);
   font-size: 0.84rem;
   line-height: 1.45;
@@ -4093,60 +4094,6 @@ button:disabled {
 }
 
 .admin-ai-variable .admin-secondary-button {
-  justify-self: start;
-}
-
-.admin-ai-version-button {
-  background: transparent;
-  border: 0;
-  color: var(--admin-ink, #0b0b0b);
-  justify-content: flex-start;
-  min-height: 0;
-  padding: 0;
-  text-align: left;
-}
-
-.admin-ai-version-button-active strong {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
-.admin-ai-version-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.admin-ai-version-badges span {
-  border: 1px solid var(--admin-line, #dfdfdf);
-  border-radius: 999px;
-  padding: 3px 7px;
-}
-
-.admin-ai-version-body {
-  display: grid;
-  gap: 10px;
-}
-
-.admin-ai-version-body pre {
-  background: #fbfbfa;
-  border: 1px solid var(--admin-line, #dfdfdf);
-  border-radius: 8px;
-  color: var(--admin-ink, #0b0b0b);
-  font-family:
-    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
-    monospace;
-  font-size: 0.8rem;
-  line-height: 1.5;
-  margin: 0;
-  max-height: 260px;
-  overflow: auto;
-  padding: 12px;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-.admin-ai-version-body .admin-primary-button {
   justify-self: start;
 }
 

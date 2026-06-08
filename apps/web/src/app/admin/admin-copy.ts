@@ -416,7 +416,6 @@ export const ADMIN_COPY = {
   },
   settings: {
     actions: {
-      activateVersion: "Rendre active",
       insertVariable: "Insérer",
       preview: "Prévisualiser",
       reset: "Réinitialiser",
@@ -425,7 +424,7 @@ export const ADMIN_COPY = {
     },
     advanced: "Avancé",
     description:
-      "Choisissez un prompt IA, vérifiez les variables autorisées et activez une nouvelle version pour les prochaines générations.",
+      "Choisissez un prompt IA, vérifiez les variables autorisées et enregistrez le texte pour les prochaines générations.",
     editor: {
       changeNote: "Note de changement",
       promptBody: "Prompt",
@@ -436,23 +435,17 @@ export const ADMIN_COPY = {
     feedback: {
       previewFailed: "La prévisualisation a échoué.",
       resetSaved: "Le prompt par défaut est actif.",
-      saved: "Nouvelle version active.",
+      saved: "Prompt enregistré.",
       saveFailed: "Le prompt n'a pas pu être enregistré.",
       validationFailed: "Corrigez les erreurs avant d'enregistrer.",
       validationPassed: "Le prompt est valide.",
-      versionActivated: "Version active mise à jour.",
     },
     labels: {
-      active: "Active",
-      activeVersion: "Version active",
       allowedVariables: "Variables autorisées",
-      history: "Historique",
       preview: "Aperçu",
       promptList: "Prompts IA",
       providerRole: "Rôle fournisseur",
       required: "Obligatoire",
-      seededDefault: "Défaut",
-      versionBody: "Texte de la version",
       workflow: "Flux",
     },
     loading: "Chargement des réglages IA.",

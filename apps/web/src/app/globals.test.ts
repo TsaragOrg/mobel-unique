@@ -282,6 +282,26 @@ describe("global public catalog styles", () => {
 });
 
 describe("global admin settings styles", () => {
+  it("keeps AI prompt list button text aligned to the left edge", () => {
+    const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8")
+      .replace(/\r\n/g, "\n");
+
+    expect(css).toContain(`.admin-ai-prompt-list-button {
+  background: #ffffff;
+  border: 1px solid var(--admin-line, #dfdfdf);
+  border-radius: 6px;
+  color: var(--admin-ink, #0b0b0b);
+  display: grid;
+  gap: 5px;
+  justify-content: stretch;
+  justify-items: start;`);
+    expect(css).toContain(`.admin-ai-prompt-list-button span,
+.admin-ai-prompt-list-button small {
+  justify-self: start;
+  text-align: left;
+}`);
+  });
+
   it("places AI prompt heading badges below the title without truncation", () => {
     const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8")
       .replace(/\r\n/g, "\n");
