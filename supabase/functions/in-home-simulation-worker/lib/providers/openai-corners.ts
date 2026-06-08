@@ -25,6 +25,7 @@ import {
   OpenAIFetchTimeoutError,
   openaiFetchWithTimeout
 } from "./openai-fetch.ts";
+import { renderPromptTemplate } from "../prompt-template.ts";
 
 export const OPENAI_CORNERS_DEFAULT_MODEL = "gpt-image-2";
 export const OPENAI_CORNERS_DEFAULT_SIZE = "auto";
@@ -129,6 +130,22 @@ export const PROMPT_CORNER = [
 
 export function selectCornersPrompt(mode: SceneMode): string {
   return mode === "corner" ? PROMPT_CORNER : PROMPT_BACK_WALL;
+}
+
+export function buildCornersPrompt(input: {
+  managedPromptBody?: string | null;
+  mode: SceneMode;
+}): string {
+  if (input.managedPromptBody && input.managedPromptBody.trim().length > 0) {
+    return renderPromptTemplate(input.managedPromptBody, {
+      expected_dot_count: input.mode === "corner" ? "6" : "4",
+      scene_mode_label: input.mode === "corner"
+        ? "inner room corner"
+        : "flat back wall"
+    });
+  }
+
+  return selectCornersPrompt(input.mode);
 }
 
 export type CornersSuccess = {
@@ -291,8 +308,10 @@ export class OpenAICornersProvider implements CornersProvider {
     this.modelId = options.model ?? OPENAI_CORNERS_DEFAULT_MODEL;
     this.size = options.size ?? OPENAI_CORNERS_DEFAULT_SIZE;
     this.quality = options.quality ?? OPENAI_CORNERS_DEFAULT_QUALITY;
-    this.backWallPrompt = options.backWallPrompt ?? PROMPT_BACK_WALL;
-    this.cornerPrompt = options.cornerPrompt ?? PROMPT_CORNER;
+    this.backWallPrompt = options.backWallPrompt ??
+      buildCornersPrompt({ mode: "back_wall" });
+    this.cornerPrompt = options.cornerPrompt ??
+      buildCornersPrompt({ mode: "corner" });
     this.fetchTimeoutMs = options.fetchTimeoutMs;
   }
 

@@ -31,6 +31,7 @@ import {
   OpenAIFetchTimeoutError,
   openaiFetchWithTimeout
 } from "./openai-fetch.ts";
+import { renderPromptTemplate } from "../prompt-template.ts";
 
 export const OPENAI_PLACEMENT_DEFAULT_MODEL = "gpt-image-2";
 export const OPENAI_PLACEMENT_DEFAULT_SIZE = "auto";
@@ -156,6 +157,7 @@ Generate one final photorealistic image: the same room from input image 1, with 
 export type BackWallPosition = "left" | "center" | "right";
 
 export type PlacementPromptInput = {
+  managedPromptBody?: string | null;
   mode: SceneMode;
   suppliedDimensions: Record<string, number>;
   position?: BackWallPosition;
@@ -232,6 +234,28 @@ export function buildPlacementPrompt(input: PlacementPromptInput): string {
         `- Sofa TOP-LEFT and TOP-RIGHT sit ${sh} ${unit} above the bottom corners.\n` +
         `The empty space to the LEFT of the sofa equals the empty space to the RIGHT of the sofa, both ${halfFree} ${unit}. The sofa's vertical center line aligns with the vertical center line of the back wall. Do NOT shift the sofa toward the left side or the right side, even if a door, window, AC unit, socket, or any architectural feature is on the back wall. The sofa renders in front of those features at the centered position.`;
     }
+
+    if (input.managedPromptBody && input.managedPromptBody.trim().length > 0) {
+      return renderPromptTemplate(input.managedPromptBody, {
+        feedback_block: feedbackBlock,
+        placement_intent: placementIntent,
+        room_depth: roomDepth.replace(` ${unit}`, ""),
+        room_height: fmtNumber(dims.wall_height),
+        room_width: fmtNumber(dims.wall_width),
+        sofa_height: fmtNumber(dims.sofa_height),
+        sofa_to_room_height_percent: fmtPercent(
+          dims.sofa_height,
+          dims.wall_height
+        ),
+        sofa_to_room_width_percent: fmtPercent(
+          dims.sofa_width,
+          dims.wall_width
+        ),
+        sofa_width: fmtNumber(dims.sofa_width),
+        unit
+      });
+    }
+
     return PLACEMENT_BACK_WALL_TEMPLATE
       .replaceAll("{{FEEDBACK_BLOCK}}", feedbackBlock)
       .replaceAll("{{ROOM_WIDTH}}", fmtNumber(dims.wall_width))
@@ -249,6 +273,25 @@ export function buildPlacementPrompt(input: PlacementPromptInput): string {
         fmtPercent(dims.sofa_height, dims.wall_height)
       )
       .replaceAll("{{PLACEMENT_INTENT}}", placementIntent);
+  }
+
+  if (input.managedPromptBody && input.managedPromptBody.trim().length > 0) {
+    return renderPromptTemplate(input.managedPromptBody, {
+      feedback_block: feedbackBlock,
+      room_depth: roomDepth.replace(` ${unit}`, ""),
+      sofa_height: fmtNumber(dims.sofa_height),
+      sofa_left: fmtNumber(dims.sofa_left),
+      sofa_right: fmtNumber(dims.sofa_right),
+      sofa_to_left_percent: fmtPercent(dims.sofa_left, dims.left_wall_width),
+      sofa_to_right_percent: fmtPercent(
+        dims.sofa_right,
+        dims.right_wall_width
+      ),
+      unit,
+      wall_height: fmtNumber(dims.room_height),
+      wall_left: fmtNumber(dims.left_wall_width),
+      wall_right: fmtNumber(dims.right_wall_width)
+    });
   }
 
   return PLACEMENT_CORNER_TEMPLATE
@@ -523,9 +566,13 @@ export class OpenAIPlacementProvider implements PlacementProvider {
   private readonly maxAttempts: number;
   private readonly tolerancePct: number;
   private readonly fetchTimeoutMs: number | undefined;
+  private readonly backWallPromptBody: string | null;
+  private readonly cornerPromptBody: string | null;
 
   constructor(options: {
     apiKey: string;
+    backWallPromptBody?: string | null;
+    cornerPromptBody?: string | null;
     model?: string;
     size?: string;
     measurementProvider?: PlacementMeasurementProvider | null;
@@ -543,6 +590,8 @@ export class OpenAIPlacementProvider implements PlacementProvider {
     this.maxAttempts = options.maxAttempts ?? MAX_PLACEMENT_ATTEMPTS;
     this.tolerancePct = options.tolerancePct ?? PLACEMENT_TOLERANCE_PCT;
     this.fetchTimeoutMs = options.fetchTimeoutMs;
+    this.backWallPromptBody = options.backWallPromptBody ?? null;
+    this.cornerPromptBody = options.cornerPromptBody ?? null;
   }
 
   async placeSofa(inputs: PlacementInputs): Promise<PlacementResult> {
@@ -630,6 +679,9 @@ export class OpenAIPlacementProvider implements PlacementProvider {
     feedback: string
   ): Promise<PlacementResult> {
     const promptText = buildPlacementPrompt({
+      managedPromptBody: inputs.mode === "corner"
+        ? this.cornerPromptBody
+        : this.backWallPromptBody,
       mode: inputs.mode,
       suppliedDimensions: inputs.suppliedDimensions,
       position: inputs.position,

@@ -55,8 +55,7 @@ export const ADMIN_COPY = {
   },
   auth: {
     checkingSession: "Vérification de la session admin.",
-    deniedDescription:
-      "Ce compte n'est pas autorisé à ouvrir l'espace admin.",
+    deniedDescription: "Ce compte n'est pas autorisé à ouvrir l'espace admin.",
     deniedEyebrow: "Espace sécurisé",
     deniedTitle: "Accès admin indisponible",
     returnToSignIn: "Retour à la connexion",
@@ -223,6 +222,7 @@ export const ADMIN_COPY = {
       login: "Connexion admin | Mobel Unique",
       newFabric: "Créer un tissu | Mobel Unique",
       newSofa: "Créer un canapé | Mobel Unique",
+      settings: "Réglages | Mobel Unique",
       sofas: "Canapés | Mobel Unique",
       tags: "Étiquettes | Mobel Unique",
     },
@@ -259,11 +259,6 @@ export const ADMIN_COPY = {
         kicker: "Analyse",
         label: "Simulations",
       },
-      newSofa: {
-        description: "Commencer une nouvelle fiche canapé.",
-        kicker: "Création",
-        label: "Nouveau canapé",
-      },
       sofas: {
         description:
           "Gérer les fiches canapé, les dimensions et l'état de publication.",
@@ -274,6 +269,12 @@ export const ADMIN_COPY = {
         description: "Organiser les filtres du catalogue public.",
         kicker: "Classement",
         label: "Étiquettes",
+      },
+      settings: {
+        description:
+          "Modifier les prompts IA utilisés pour les générations d'images.",
+        kicker: "Paramètres",
+        label: "Réglages",
       },
     },
     actionsAriaLabel: "Actions admin",
@@ -293,12 +294,16 @@ export const ADMIN_COPY = {
       AUTH_INVALID: "Votre session admin a expiré. Connectez-vous à nouveau.",
       AUTH_REQUIRED: "Connectez-vous à nouveau pour continuer.",
       CATALOG_UNAVAILABLE: "Le service catalogue est indisponible.",
+      AI_PROMPT_CONFLICT:
+        "Le prompt IA ne peut pas être enregistré dans son état actuel.",
+      AI_PROMPT_NOT_FOUND: "Ce prompt IA est introuvable.",
+      AI_PROMPTS_UNAVAILABLE:
+        "Les paramètres de prompts IA sont momentanément indisponibles. Réessayez.",
       FABRIC_ARCHIVED: "Ce tissu est archivé et ne peut pas être utilisé.",
       FABRIC_CONFLICT:
         "Un autre tissu utilise déjà ces informations publiques.",
       FABRIC_NOT_FOUND: "Le tissu est introuvable.",
-      FABRIC_RENDER_CANDIDATE_NOT_FOUND:
-        "La variante d'image est introuvable.",
+      FABRIC_RENDER_CANDIDATE_NOT_FOUND: "La variante d'image est introuvable.",
       FABRIC_RENDER_JOB_CONFLICT:
         "Une tâche de génération équivalente est déjà active.",
       FABRIC_RENDER_JOB_FAILED: "La génération de l'image a échoué.",
@@ -325,20 +330,19 @@ export const ADMIN_COPY = {
       REFINE_PROMPT_REQUIRED:
         "Écrivez ce qui doit être amélioré avant de lancer l'amélioration.",
       RENDER_CELL_NOT_FOUND: "La cellule de rendu est introuvable.",
-      SOFA_CONFLICT:
-        "Ce canapé ne peut pas être modifié dans son état actuel.",
+      SOFA_CONFLICT: "Ce canapé ne peut pas être modifié dans son état actuel.",
       SOFA_FABRIC_NOT_FOUND: "Cette ligne de tissu est introuvable.",
       SOFA_FABRIC_ORDER_CONFLICT:
         "Un autre tissu utilise déjà cet ordre public.",
       SOFA_NOT_FOUND: "Le canapé est introuvable.",
       SOFA_RENDER_EXPORT_NOT_FOUND: "L'export des rendus est introuvable.",
       STORAGE_ASSET_NOT_FOUND: "L'image enregistrée est introuvable.",
-      TAG_CONFLICT:
-        "Une étiquette utilise déjà ce libellé ou cette adresse.",
+      TAG_CONFLICT: "Une étiquette utilise déjà ce libellé ou cette adresse.",
       TAG_IN_USE:
         "Cette étiquette est déjà utilisée par un canapé et ne peut pas être supprimée.",
       TAG_NOT_FOUND: "L'étiquette est introuvable.",
-      UNSUPPORTED_FIELD: "Certaines données ne peuvent pas être enregistrées ici.",
+      UNSUPPORTED_FIELD:
+        "Certaines données ne peuvent pas être enregistrées ici.",
       UNSUPPORTED_MEDIA_TYPE: "Le corps de la demande doit être en JSON.",
       UPLOAD_FAILED: "L'envoi de l'image a échoué. Réessayez.",
       UPLOAD_NOT_FOUND: "L'envoi est introuvable ou a expiré.",
@@ -371,8 +375,7 @@ export const ADMIN_COPY = {
     MISSING_ACTIVE_VISUAL_POSITION: "Vue active manquante",
     MISSING_FABRIC_AI_REFERENCE: "Image de référence tissu manquante",
     MISSING_FROZEN_PUBLIC_SLUG: "Lien public pas encore prêt",
-    MISSING_OR_INVALID_SHOPIFY_ORDER_URL:
-      "Lien Shopify à corriger",
+    MISSING_OR_INVALID_SHOPIFY_ORDER_URL: "Lien Shopify à corriger",
     MISSING_PUBLIC_FABRIC: "Aucun tissu public",
     MISSING_PUBLIC_NAME: "Nom public manquant",
     MISSING_PUBLIC_SWATCH_ASSET: "Échantillon tissu manquant",
@@ -405,10 +408,66 @@ export const ADMIN_COPY = {
       analytics: "Simulations",
       dashboard: "Tableau de bord",
       fabrics: "Tissus",
+      settings: "Réglages",
       sofas: "Canapés",
       tags: "Étiquettes",
     },
     navigationAriaLabel: "Administration",
+  },
+  settings: {
+    actions: {
+      activateVersion: "Rendre active",
+      insertVariable: "Insérer",
+      preview: "Prévisualiser",
+      reset: "Réinitialiser",
+      save: "Enregistrer",
+      validate: "Valider",
+    },
+    advanced: "Avancé",
+    description:
+      "Choisissez un prompt IA, vérifiez les variables autorisées et activez une nouvelle version pour les prochaines générations.",
+    editor: {
+      changeNote: "Note de changement",
+      promptBody: "Prompt",
+      promptBodyHelp:
+        "Utilisez uniquement les variables affichées dans la colonne de droite.",
+    },
+    empty: "Aucun prompt IA n'est configuré.",
+    feedback: {
+      previewFailed: "La prévisualisation a échoué.",
+      resetSaved: "Le prompt par défaut est actif.",
+      saved: "Nouvelle version active.",
+      saveFailed: "Le prompt n'a pas pu être enregistré.",
+      validationFailed: "Corrigez les erreurs avant d'enregistrer.",
+      validationPassed: "Le prompt est valide.",
+      versionActivated: "Version active mise à jour.",
+    },
+    labels: {
+      active: "Active",
+      activeVersion: "Version active",
+      allowedVariables: "Variables autorisées",
+      history: "Historique",
+      preview: "Aperçu",
+      promptList: "Prompts IA",
+      providerRole: "Rôle fournisseur",
+      required: "Obligatoire",
+      seededDefault: "Défaut",
+      versionBody: "Texte de la version",
+      workflow: "Flux",
+    },
+    loading: "Chargement des réglages IA.",
+    title: "Réglages",
+    validationErrors: {
+      blank_body: "Le prompt est obligatoire.",
+      body_too_long: "Le prompt dépasse la longueur autorisée.",
+      duplicate_variable_definition: "Une variable est déclarée deux fois.",
+      invalid_variable_definition: "Une variable autorisée est invalide.",
+      malformed_placeholder: "Une variable est mal écrite.",
+      missing_required_variable: "Une variable obligatoire manque.",
+      missing_runtime_value:
+        "Une valeur de prévisualisation manque pour cette variable.",
+      unknown_variable: "Cette variable n'est pas autorisée.",
+    },
   },
   sourceTypes: {
     ai_generated: "Généré par IA",
@@ -425,8 +484,7 @@ export const ADMIN_COPY = {
 } as const;
 
 export const ADMIN_ERROR_MESSAGES = ADMIN_COPY.errors.codes;
-export const ADMIN_PUBLICATION_BLOCKER_LABELS =
-  ADMIN_COPY.publicationBlockers;
+export const ADMIN_PUBLICATION_BLOCKER_LABELS = ADMIN_COPY.publicationBlockers;
 export const RENDER_CELL_BLOCKER_LABELS = ADMIN_COPY.renderCellBlockers;
 
 const TECHNICAL_ERROR_CODE_PATTERN = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+$/;
@@ -438,8 +496,10 @@ export function formatAdminErrorCodeMessage(code: string) {
     return ADMIN_COPY.errors.generic;
   }
 
-  return ADMIN_ERROR_MESSAGES[message as keyof typeof ADMIN_ERROR_MESSAGES] ??
-    ADMIN_COPY.errors.generic;
+  return (
+    ADMIN_ERROR_MESSAGES[message as keyof typeof ADMIN_ERROR_MESSAGES] ??
+    ADMIN_COPY.errors.generic
+  );
 }
 
 export function isTechnicalAdminErrorCode(message: string) {
@@ -472,7 +532,9 @@ export function formatRenderCellStatusLabel(status: string) {
 export function formatSourceTypeLabel(sourceType: string) {
   return (
     ADMIN_COPY.sourceTypes[sourceType as keyof typeof ADMIN_COPY.sourceTypes] ??
-    (sourceType ? humanizeAdminToken(sourceType) : ADMIN_COPY.sourceTypes.unknown)
+    (sourceType
+      ? humanizeAdminToken(sourceType)
+      : ADMIN_COPY.sourceTypes.unknown)
   );
 }
 

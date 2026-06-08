@@ -3,10 +3,10 @@
 /*
 RU: Этот файл нужен для страниц админского каталога.
 RU: На экране админ видит диваны, ткани, формы, загрузку фото, подготовку изображений, публикацию, архив и фильтры.
-RU: Здесь можно менять данные, запускать создание изображений, улучшать вариант, выбирать готовую картинку, публиковать, снимать публикацию, архивировать, возвращать из архива и фильтровать списки.
+RU: Здесь можно менять данные, запускать создание изображений, улучшать вариант, выбирать готовую картинку, удалять лишний вариант, публиковать, снимать публикацию, архивировать, возвращать из архива и фильтровать списки.
 FR: Ce fichier sert aux pages du catalogue admin.
 FR: A l'ecran, l'admin voit les canapes, tissus, formulaires, envois de photos, preparation d'images, publication, archive et filtres.
-FR: Ici, on peut modifier les donnees, lancer la creation d'images, ameliorer une option, choisir l'image finale, publier, retirer la publication, archiver, remettre depuis l'archive et filtrer les listes.
+FR: Ici, on peut modifier les donnees, lancer la creation d'images, ameliorer une option, choisir l'image finale, supprimer une option en trop, publier, retirer la publication, archiver, remettre depuis l'archive et filtrer les listes.
 */
 
 import Link from "next/link";
@@ -2799,6 +2799,12 @@ function PublicationReadinessSection({
         </div>
       </dl>
       {readiness?.ready ? <p>Prêt</p> : <p>Bloqué</p>}
+      {isPublished ? (
+        <p className="admin-muted">
+          Les rendus préparés dans l'admin restent privés jusqu'à
+          l'actualisation publique.
+        </p>
+      ) : null}
       {readiness?.errors.length ? (
         <ul className="admin-list">
           {readiness.errors.map((error) => {
@@ -2833,6 +2839,18 @@ function PublicationReadinessSection({
             type="button"
           >
             {isPublicationActionBusy ? "Publication" : "Publier le canapé"}
+          </button>
+        ) : null}
+        {!isArchived && isPublished ? (
+          <button
+            className="admin-primary-button"
+            disabled={isPublicationActionBusy || !readiness?.ready}
+            onClick={() => void handlePublish()}
+            type="button"
+          >
+            {isPublicationActionBusy
+              ? "Actualisation"
+              : "Actualiser les rendus publics"}
           </button>
         ) : null}
         {!isArchived && isPublished ? (
@@ -4867,8 +4885,8 @@ function RenderCoverageSection({
   const [activeCellId, setActiveCellId] = useState<string | null>(null);
   const [selectedCellId, setSelectedCellId] = useState<string | null>(null);
   const [reviewCellId, setReviewCellId] = useState<string | null>(null);
-  // RU: Это значение хранит вариант, для которого админ видит подтверждение удаления.
-  // FR: Cette valeur garde l'option pour laquelle l'admin voit la confirmation de suppression.
+  // RU: Это значение хранит вариант, для которого админ видит окно подтверждения удаления.
+  // FR: Cette valeur garde l'option pour laquelle l'admin voit la fenetre de confirmation de suppression.
   const [pendingDeleteCandidateId, setPendingDeleteCandidateId] = useState<
     string | null
   >(null);
@@ -5271,6 +5289,16 @@ function RenderCoverageSection({
           ),
       )
     : [];
+  // RU: Эти данные находят лишний вариант, который админ собирается удалить через окно подтверждения.
+  // FR: Ces donnees retrouvent l'option en trop que l'admin veut supprimer par la fenetre de confirmation.
+  const pendingDeleteCandidate =
+    pendingDeleteCandidateId === null
+      ? null
+      : (reviewCandidates.find(
+          (candidate) =>
+            candidate.id === pendingDeleteCandidateId &&
+            !candidate.is_current,
+        ) ?? null);
   const compareCandidate =
     compareCandidateId === null
       ? null
@@ -5511,6 +5539,8 @@ function RenderCoverageSection({
   function handleAskDeleteCandidate(candidateId: string) {
     setErrorMessage(null);
     setOpenRefineCandidateId(null);
+    setCompareCandidateId(null);
+    setLargeImagePreview(null);
     setPendingDeleteCandidateId(candidateId);
   }
 
@@ -6226,8 +6256,6 @@ function RenderCoverageSection({
                           const candidateState = candidate.is_current
                             ? "current"
                             : "ready";
-                          const isConfirmingDelete =
-                            pendingDeleteCandidateId === candidate.id;
 
                           return (
                             <article
@@ -6341,58 +6369,17 @@ function RenderCoverageSection({
                                     </button>
                                   ) : null}
                                   {!candidate.is_current ? (
-                                    isConfirmingDelete ? (
-                                      <>
-                                        {/* RU: Эти кнопки удаляют только лишний вариант после подтверждения. */}
-                                        {/* FR: Ces boutons suppriment seulement une option en trop apres confirmation. */}
-                                        <button
-                                          aria-label={
-                                            activeCellId === selectedCell.id
-                                              ? `Suppression de la variante ${candidate.id}`
-                                              : `Confirmer la suppression de la variante ${candidate.id}`
-                                          }
-                                          className="admin-danger-button admin-icon-button"
-                                          disabled={
-                                            activeCellId === selectedCell.id
-                                          }
-                                          onClick={() =>
-                                            void handleDeleteCandidate(
-                                              candidate,
-                                            )
-                                          }
-                                          type="button"
-                                        >
-                                          <AdminDeleteIcon />
-                                        </button>
-                                        <button
-                                          aria-label={`Annuler la suppression de la variante ${candidate.id}`}
-                                          className="admin-secondary-button"
-                                          disabled={
-                                            activeCellId === selectedCell.id
-                                          }
-                                          onClick={handleCancelDeleteCandidate}
-                                          type="button"
-                                        >
-                                          Annuler
-                                        </button>
-                                      </>
-                                    ) : (
-                                      <button
-                                        aria-label={`Supprimer la variante ${candidate.id}`}
-                                        className="admin-quiet-button admin-icon-button"
-                                        disabled={
-                                          activeCellId === selectedCell.id
-                                        }
-                                        onClick={() =>
-                                          handleAskDeleteCandidate(
-                                            candidate.id,
-                                          )
-                                        }
-                                        type="button"
-                                      >
-                                        <AdminDeleteIcon />
-                                      </button>
-                                    )
+                                    <button
+                                      aria-label={`Supprimer la variante ${candidate.id}`}
+                                      className="admin-quiet-button admin-icon-button"
+                                      disabled={activeCellId === selectedCell.id}
+                                      onClick={() =>
+                                        handleAskDeleteCandidate(candidate.id)
+                                      }
+                                      type="button"
+                                    >
+                                      <AdminDeleteIcon />
+                                    </button>
                                   ) : null}
                                 </div>
                               </div>
@@ -6583,6 +6570,57 @@ function RenderCoverageSection({
                     />
                   </figure>
                 </section>
+              ) : null}
+              {pendingDeleteCandidate ? (
+                <>
+                  {/* RU: Это окно по центру просит подтвердить удаление лишнего варианта. */}
+                  {/* FR: Cette fenetre au centre demande de confirmer la suppression d'une option en trop. */}
+                  <section
+                    aria-busy={
+                      activeCellId === pendingDeleteCandidate.render_cell_id
+                    }
+                    aria-label={`Supprimer la variante ${pendingDeleteCandidate.id}`}
+                    aria-modal="true"
+                    className="admin-alert-dialog admin-candidate-delete-dialog"
+                    role="alertdialog"
+                  >
+                    <h3>Supprimer la variante</h3>
+                    <p>
+                      Cette action supprime seulement cette variante non
+                      sélectionnée.
+                    </p>
+                    <div className="admin-actions">
+                      <button
+                        aria-label={
+                          activeCellId === pendingDeleteCandidate.render_cell_id
+                            ? `Suppression de la variante ${pendingDeleteCandidate.id}`
+                            : `Confirmer la suppression de la variante ${pendingDeleteCandidate.id}`
+                        }
+                        className="admin-danger-button admin-icon-button"
+                        disabled={
+                          activeCellId === pendingDeleteCandidate.render_cell_id
+                        }
+                        onClick={() =>
+                          void handleDeleteCandidate(pendingDeleteCandidate)
+                        }
+                        type="button"
+                      >
+                        <AdminDeleteIcon />
+                      </button>
+                      <button
+                        aria-label={`Annuler la suppression de la variante ${pendingDeleteCandidate.id}`}
+                        className="admin-secondary-button"
+                        disabled={
+                          activeCellId === pendingDeleteCandidate.render_cell_id
+                        }
+                        onClick={handleCancelDeleteCandidate}
+                        type="button"
+                      >
+                        Annuler
+                      </button>
+                    </div>
+                  </section>
+                </>
               ) : null}
               {compareCandidate ? (
                 <section

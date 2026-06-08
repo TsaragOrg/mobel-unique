@@ -16,9 +16,9 @@ type DashboardState = "checking" | "forbidden" | "ready";
 type AdminActionIconName =
   | "analytics"
   | "sofas"
-  | "new-sofa"
   | "fabrics"
-  | "tags";
+  | "tags"
+  | "settings";
 
 export interface AdminDashboardDependencies {
   clearTrustedDevice(): Promise<void>;
@@ -222,22 +222,6 @@ export default function AdminDashboard({
             </span>
           </Link>
           <Link
-            aria-label={ADMIN_COPY.dashboard.actions.newSofa.label}
-            className="admin-action-card"
-            href="/admin/sofas/new"
-          >
-            <span className="admin-action-card-top">
-              <span className="admin-action-kicker">
-                {ADMIN_COPY.dashboard.actions.newSofa.kicker}
-              </span>
-              <AdminActionIcon name="new-sofa" />
-            </span>
-            <strong>{ADMIN_COPY.dashboard.actions.newSofa.label}</strong>
-            <span aria-hidden="true">
-              {ADMIN_COPY.dashboard.actions.newSofa.description}
-            </span>
-          </Link>
-          <Link
             aria-label={ADMIN_COPY.dashboard.actions.fabrics.label}
             className="admin-action-card"
             href="/admin/fabrics"
@@ -267,6 +251,22 @@ export default function AdminDashboard({
             <strong>{ADMIN_COPY.dashboard.actions.tags.label}</strong>
             <span aria-hidden="true">
               {ADMIN_COPY.dashboard.actions.tags.description}
+            </span>
+          </Link>
+          <Link
+            aria-label={ADMIN_COPY.dashboard.actions.settings.label}
+            className="admin-action-card"
+            href="/admin/settings"
+          >
+            <span className="admin-action-card-top">
+              <span className="admin-action-kicker">
+                {ADMIN_COPY.dashboard.actions.settings.kicker}
+              </span>
+              <AdminActionIcon name="settings" />
+            </span>
+            <strong>{ADMIN_COPY.dashboard.actions.settings.label}</strong>
+            <span aria-hidden="true">
+              {ADMIN_COPY.dashboard.actions.settings.description}
             </span>
           </Link>
         </nav>
@@ -299,19 +299,6 @@ function AdminActionIcon({ name }: { name: AdminActionIconName }) {
     );
   }
 
-  if (name === "new-sofa") {
-    return (
-      <svg aria-hidden="true" viewBox="0 0 32 32" className="admin-action-icon">
-        <path d="M7 18h13a4 4 0 0 1 4 4v4H4v-4a4 4 0 0 1 3-4Z" />
-        <path d="M8 18v-3a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3v3" />
-        <path d="M7 26v2" />
-        <path d="M22 26v2" />
-        <path d="M25 5v8" />
-        <path d="M21 9h8" />
-      </svg>
-    );
-  }
-
   if (name === "fabrics") {
     return (
       <svg aria-hidden="true" viewBox="0 0 32 32" className="admin-action-icon">
@@ -320,6 +307,22 @@ function AdminActionIcon({ name }: { name: AdminActionIconName }) {
         <path d="M18 5v22" />
         <path d="M5 13c4-2 7 2 11 0 4-2 7 2 11 0" />
         <path d="M5 21c4-2 7 2 11 0 4-2 7 2 11 0" />
+      </svg>
+    );
+  }
+
+  if (name === "settings") {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 32 32" className="admin-action-icon">
+        <circle cx="16" cy="16" r="4" />
+        <path d="M16 5v4" />
+        <path d="M16 23v4" />
+        <path d="M5 16h4" />
+        <path d="M23 16h4" />
+        <path d="m8.2 8.2 2.8 2.8" />
+        <path d="m21 21 2.8 2.8" />
+        <path d="m23.8 8.2-2.8 2.8" />
+        <path d="m11 21-2.8 2.8" />
       </svg>
     );
   }

@@ -409,6 +409,69 @@ Rules:
 - public assets must be visitor-safe and must not contain draft-only or private customer content.
 - the MVP schema must not include per-asset actor attribution fields. If a later admin-auth or operations spec needs upload attribution, it should add that through a dedicated audit or activity-log model.
 
+## AI Prompt Settings Tables
+
+`SPEC-0022` adds versioned prompt settings for fabric render and in-home
+simulation provider prompts.
+
+### `ai_prompt_definitions`
+
+`ai_prompt_definitions` stores stable prompt keys and administrator-facing
+metadata for editable provider prompts.
+
+Fields:
+
+- `id` uuid primary key;
+- `prompt_key` text unique and stable;
+- `workflow` text;
+- `admin_label` text;
+- `admin_description` text;
+- `provider_role` text;
+- `output_contract` text nullable;
+- `is_advanced` boolean;
+- `variables` jsonb array describing allowed variables, required variables,
+  examples, and fallbacks;
+- `default_version_id` uuid nullable reference to `ai_prompt_versions`;
+- `active_version_id` uuid nullable reference to `ai_prompt_versions`;
+- `created_at` timestamp;
+- `updated_at` timestamp.
+
+Rules:
+
+- prompt definitions are admin-only metadata;
+- prompt keys must not be renamed after seeding;
+- variables must not expose secrets, service credentials, private storage paths,
+  or provider keys;
+- the active version pointer must change transactionally when a new prompt
+  version is activated.
+
+### `ai_prompt_versions`
+
+`ai_prompt_versions` stores immutable prompt bodies.
+
+Fields:
+
+- `id` uuid primary key;
+- `prompt_definition_id` uuid reference to `ai_prompt_definitions`;
+- `version_number` integer;
+- `body` text;
+- `body_checksum` text;
+- `variables_used` jsonb array;
+- `created_by_admin_user_id` uuid nullable;
+- `created_at` timestamp;
+- `activated_at` timestamp nullable;
+- `archived_at` timestamp nullable;
+- `is_seeded_default` boolean;
+- `change_note` text nullable.
+
+Rules:
+
+- prompt version bodies are immutable after creation;
+- saving a prompt creates a new version instead of updating a body in place;
+- reset creates and activates a new version copied from the seeded default;
+- public visitor APIs must never expose prompt bodies, prompt variables, or
+  prompt version metadata.
+
 ## Render Coverage Tables
 
 ### `sofa_render_cells`
@@ -465,6 +528,8 @@ Fields:
 - `provider_name` text;
 - `provider_model` text;
 - `prompt_version` text, required for queued jobs;
+- `prompt_definition_id` uuid nullable reference to `ai_prompt_definitions`;
+- `prompt_version_id` uuid nullable reference to `ai_prompt_versions`;
 - `status` with values from `fabric_render_job_status`;
 - `attempt_count` integer;
 - `max_attempts` integer retained as operational metadata when present, but not
@@ -487,7 +552,7 @@ Required constraints and indexes:
 - index on `(sofa_id, fabric_id, visual_matrix_column_id)`;
 - index on `claim_expires_at` for processing jobs;
 - check constraints preventing negative attempt counts;
-- partial uniqueness or server-side idempotency guard to avoid duplicate active jobs for the same sofa, fabric, visual column, source input set, provider, model, prompt version, generation mode, and prompt note unless the administrator explicitly requests a new generation.
+- partial uniqueness or server-side idempotency guard to avoid duplicate active jobs for the same sofa, fabric, visual column, source input set, provider, model, prompt version, prompt version id, generation mode, and prompt note unless the administrator explicitly requests a new generation.
 
 Rules:
 
@@ -515,6 +580,8 @@ Fields:
 - `provider_name` text;
 - `provider_model` text;
 - `prompt_version` text;
+- `prompt_definition_id` uuid nullable reference to `ai_prompt_definitions`;
+- `prompt_version_id` uuid nullable reference to `ai_prompt_versions`;
 - `sofa_id` uuid reference to `sofas`;
 - `fabric_id` uuid reference to `fabrics`;
 - `visual_matrix_column_id` uuid reference to `visual_matrix_columns`;
@@ -906,6 +973,8 @@ Fields:
 - `provider_name` text;
 - `provider_model` text;
 - `prompt_version` text;
+- `prompt_definition_id` uuid nullable reference to `ai_prompt_definitions`;
+- `prompt_version_id` uuid nullable reference to `ai_prompt_versions`;
 - `created_at` timestamp;
 - `purged_at` timestamp nullable.
 
@@ -1242,6 +1311,9 @@ The implementation plan must add tests or smoke checks for:
 - Fabric render worker job state supports the statuses, attempts, claims, provider metadata, prompt version, and output candidate references required by `SPEC-0006`.
 - In-home simulation job state supports the statuses, stage attempts, geometry, dimensions, regeneration indices, output count, latest output index, and retention deadline required by `SPEC-0007`.
 - In-home simulation output metadata tracks generation index, provider, model, prompt version, dimensions, and private output path while retained.
+- AI prompt settings state supports immutable prompt definitions and versions,
+  active/default prompt pointers, allowed variable metadata, and prompt version
+  references for generated outputs required by `SPEC-0022`.
 - Public in-home simulation access uses the verified `simulation_sessions.access_token_hash` plus opaque job identifiers for job creation, polling, dimension submission, regeneration, and signed result access.
 - Supabase Auth-backed OTP verification can link verification requests and
   simulation sessions to transient Auth user ids without exposing Auth sessions

@@ -4,12 +4,14 @@ export const FABRIC_RENDER_PROMPT_NOTE_HEADER =
 
 export type FabricRenderPromptInput = {
   generationMode?: "initial" | "refine";
+  managedPromptBody?: string | null;
   targetWidthPx?: number;
   targetHeightPx?: number;
   promptNote?: string | null;
 };
 
 export type FabricRenderRefinePromptInput = {
+  managedPromptBody?: string | null;
   refinePrompt: string;
 };
 
@@ -135,6 +137,14 @@ Return one generated image only.
 export function buildFabricRenderPrompt(
   input: FabricRenderPromptInput = {},
 ): string {
+  if (input.managedPromptBody && input.managedPromptBody.trim().length > 0) {
+    return renderPromptTemplate(input.managedPromptBody, {
+      fabric_role_label: "INPUT IMAGE 1 = FABRIC SOURCE ONLY.",
+      prompt_note_block: formatPromptNoteBlock(input.promptNote),
+      target_sofa_role_label: "INPUT IMAGE 2 = LOCKED TARGET PHOTO.",
+    });
+  }
+
   const basePrompt = FABRIC_RENDER_V007_BASE_PROMPT.trim();
   const note = input.promptNote?.trim();
 
@@ -153,6 +163,12 @@ export function buildFabricRenderRefinePrompt(
     throw new Error("refine prompt is required");
   }
 
+  if (input.managedPromptBody && input.managedPromptBody.trim().length > 0) {
+    return renderPromptTemplate(input.managedPromptBody, {
+      refine_prompt: refinePrompt,
+    });
+  }
+
   return [
     "You are refining one existing generated product sofa output image.",
     "Image 1 is the current output to edit.",
@@ -163,4 +179,37 @@ export function buildFabricRenderRefinePrompt(
     "Administrator refine instruction:",
     refinePrompt,
   ].join("\n");
+}
+
+function formatPromptNoteBlock(promptNote: string | null | undefined) {
+  const note = promptNote?.trim();
+
+  return note ? `${FABRIC_RENDER_PROMPT_NOTE_HEADER}\n${note}` : "";
+}
+
+function renderPromptTemplate(
+  body: string,
+  values: Record<string, string>,
+) {
+  const allowedVariables = new Set(Object.keys(values));
+  const rendered = body.replace(
+    /\{\{([^{}]*)\}\}/g,
+    (placeholder, rawName: string) => {
+      if (!/^[a-z][a-z0-9_]*$/.test(rawName)) {
+        throw new Error(`Malformed prompt variable placeholder: ${placeholder}`);
+      }
+
+      if (!allowedVariables.has(rawName)) {
+        throw new Error(`Unknown prompt variable: ${rawName}`);
+      }
+
+      return values[rawName] ?? "";
+    },
+  );
+
+  if (/\{\{|\}\}/.test(rendered)) {
+    throw new Error("Malformed prompt variable placeholder");
+  }
+
+  return rendered;
 }

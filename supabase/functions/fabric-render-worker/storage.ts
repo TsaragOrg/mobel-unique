@@ -30,7 +30,7 @@ export type StorageUploadInput = StorageRequestInput & {
   contentType: string;
 };
 
-export type StorageRemoveInput = StorageRequestInput & {
+export type StorageRemoveInput = Omit<StorageRequestInput, "objectPath"> & {
   objectPaths: string[];
 };
 

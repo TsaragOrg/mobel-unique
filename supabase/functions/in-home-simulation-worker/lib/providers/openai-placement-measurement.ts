@@ -20,11 +20,14 @@ import {
   OpenAIFetchTimeoutError,
   openaiFetchWithTimeout
 } from "./openai-fetch.ts";
+import { renderPromptTemplate } from "../prompt-template.ts";
 
 export const OPENAI_MEASUREMENT_DEFAULT_MODEL = "gpt-5";
 
 const SYSTEM_PROMPT =
   "You are measuring a sofa placement against the back wall of a residential room. Reply with strict JSON of shape {\"sofa_width_pct\": number, \"sofa_height_pct\": number, \"position\": \"left\"|\"center\"|\"right\"}.";
+const MEASUREMENT_JSON_CONTRACT =
+  '{"sofa_width_pct": number, "sofa_height_pct": number, "position": "left"|"center"|"right"}';
 
 const DEFAULT_USER_PROMPT = [
   "You are looking at a photograph of a residential room with a sofa placed against the back wall.",
@@ -58,6 +61,18 @@ const DEFAULT_USER_PROMPT = [
   "",
   "Return STRICT JSON only. No prose, no markdown, no extra keys."
 ].join("\n");
+
+export function buildMeasurementPrompt(
+  managedPromptBody?: string | null
+): string {
+  if (managedPromptBody && managedPromptBody.trim().length > 0) {
+    return renderPromptTemplate(managedPromptBody, {
+      json_contract: MEASUREMENT_JSON_CONTRACT
+    });
+  }
+
+  return DEFAULT_USER_PROMPT;
+}
 
 export type MeasurementSuccess = {
   ok: true;
@@ -252,7 +267,7 @@ export class OpenAIPlacementMeasurementProvider
     }
     this.apiKey = options.apiKey;
     this.modelId = options.model ?? OPENAI_MEASUREMENT_DEFAULT_MODEL;
-    this.promptText = options.promptText ?? DEFAULT_USER_PROMPT;
+    this.promptText = options.promptText ?? buildMeasurementPrompt();
     this.fetchTimeoutMs = options.fetchTimeoutMs;
   }
 
