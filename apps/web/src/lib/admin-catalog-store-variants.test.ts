@@ -13,11 +13,14 @@ const ids = {
   column: "00000000-0000-4000-8000-000000000301",
   fabric: "00000000-0000-4000-8000-000000000201",
   job: "00000000-0000-4000-8000-000000000701",
+  publicAsset: "00000000-0000-4000-8000-000000000801",
   sofa: "00000000-0000-4000-8000-000000000101",
 };
 
 const state = vi.hoisted(() => ({
   assetMode: "candidate" as "candidate" | "manual",
+  currentPublicAssetId: null as null | string,
+  sofaLifecycleState: "draft",
   updateCalls: [] as Array<{ payload: unknown; table: string }>,
 }));
 
@@ -49,6 +52,8 @@ vi.mock("@supabase/supabase-js", () => ({
 beforeEach(() => {
   vi.clearAllMocks();
   state.assetMode = "candidate";
+  state.currentPublicAssetId = null;
+  state.sofaLifecycleState = "draft";
   state.updateCalls = [];
   variantMocks.ensureCatalogImageVariants.mockResolvedValue({
     created: [],
@@ -142,6 +147,59 @@ describe("admin catalog store variant guards", () => {
     });
     expect(state.updateCalls).toEqual([]);
   });
+
+  it("keeps the current public render when selecting a private candidate for a published sofa", async () => {
+    state.currentPublicAssetId = ids.publicAsset;
+    state.sofaLifecycleState = "published";
+    const store = createSupabaseAdminCatalogStore({
+      ...process.env,
+      ADMIN_UPLOAD_TOKEN_SECRET: "test-upload-token-secret",
+      NEXT_PUBLIC_SUPABASE_URL: "https://supabase.example",
+      SUPABASE_SERVICE_ROLE_KEY: "service-role-key",
+    });
+
+    const result = await store.useRenderCandidate(ids.candidate);
+
+    expect(result).toMatchObject({
+      asset_id: ids.asset,
+      id: ids.candidate,
+    });
+    expect(
+      state.updateCalls.find((call) => call.table === "sofa_render_cells")
+        ?.payload,
+    ).toMatchObject({
+      current_private_asset_id: ids.asset,
+      current_public_asset_id: ids.publicAsset,
+    });
+  });
+
+  it("keeps the current public render when attaching a manual render for a published sofa", async () => {
+    state.assetMode = "manual";
+    state.currentPublicAssetId = ids.publicAsset;
+    state.sofaLifecycleState = "published";
+    const store = createSupabaseAdminCatalogStore({
+      ...process.env,
+      ADMIN_UPLOAD_TOKEN_SECRET: "test-upload-token-secret",
+      NEXT_PUBLIC_SUPABASE_URL: "https://supabase.example",
+      SUPABASE_SERVICE_ROLE_KEY: "service-role-key",
+    });
+
+    const result = await store.setManualRender(ids.cell, {
+      asset_id: ids.asset,
+    });
+
+    expect(result).toMatchObject({
+      current_private_asset_id: ids.asset,
+      current_public_asset_id: ids.publicAsset,
+    });
+    expect(
+      state.updateCalls.find((call) => call.table === "sofa_render_cells")
+        ?.payload,
+    ).toMatchObject({
+      current_private_asset_id: ids.asset,
+      current_public_asset_id: ids.publicAsset,
+    });
+  });
 });
 
 const candidateAsset = {
@@ -207,14 +265,20 @@ function from(table: string) {
     }
 
     if (table === "sofa_render_cells") {
-      return { data: renderCell, error: null };
+      return {
+        data: {
+          ...renderCell,
+          current_public_asset_id: state.currentPublicAssetId,
+        },
+        error: null,
+      };
     }
 
     if (table === "sofas") {
       return {
         data: {
           id: ids.sofa,
-          lifecycle_state: "draft",
+          lifecycle_state: state.sofaLifecycleState,
         },
         error: null,
       };
@@ -228,6 +292,7 @@ function from(table: string) {
         data: {
           ...renderCell,
           current_private_asset_id: ids.asset,
+          current_public_asset_id: state.currentPublicAssetId,
           source_type: "manual_upload",
         },
         error: null,

@@ -2799,6 +2799,12 @@ function PublicationReadinessSection({
         </div>
       </dl>
       {readiness?.ready ? <p>Prêt</p> : <p>Bloqué</p>}
+      {isPublished ? (
+        <p className="admin-muted">
+          Les rendus préparés dans l'admin restent privés jusqu'à
+          l'actualisation publique.
+        </p>
+      ) : null}
       {readiness?.errors.length ? (
         <ul className="admin-list">
           {readiness.errors.map((error) => {
@@ -2833,6 +2839,18 @@ function PublicationReadinessSection({
             type="button"
           >
             {isPublicationActionBusy ? "Publication" : "Publier le canapé"}
+          </button>
+        ) : null}
+        {!isArchived && isPublished ? (
+          <button
+            className="admin-primary-button"
+            disabled={isPublicationActionBusy || !readiness?.ready}
+            onClick={() => void handlePublish()}
+            type="button"
+          >
+            {isPublicationActionBusy
+              ? "Actualisation"
+              : "Actualiser les rendus publics"}
           </button>
         ) : null}
         {!isArchived && isPublished ? (

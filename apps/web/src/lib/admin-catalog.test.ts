@@ -40,6 +40,7 @@ import {
 
 afterEach(() => {
   supabaseMocks.createClient.mockReset();
+  vi.unstubAllGlobals();
 });
 
 const sofaRecord = {
@@ -331,6 +332,7 @@ describe("admin catalog validation", () => {
     expect(source).toContain("variant_object_paths");
     expect(source).toContain("variant_asset_ids");
     expect(source).toContain("removeUploadedPublicRenderCopies");
+    expect(source).toContain("previousPublicRenderAssets");
     expect(source).toContain("storage_asset_variants");
     expect(source).toContain("PUBLIC_CATALOG_IMAGE_CACHE_CONTROL_SECONDS");
     expect(source).toContain(
@@ -1262,6 +1264,50 @@ describe("admin catalog publication helpers", () => {
   });
 });
 
+describe("admin catalog fabric render job creation", () => {
+  it("queues an initial render job while the owning sofa is published", async () => {
+    const fakeSupabase = createFakeFabricRenderJobCreateSupabaseClient({
+      sofaLifecycleState: "published",
+    });
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 202,
+    }));
+    supabaseMocks.createClient.mockReturnValue(fakeSupabase.client);
+    vi.stubGlobal("fetch", fetchMock);
+    const store = createSupabaseAdminCatalogStore(createStoreEnv());
+
+    const result = await store.createFabricRenderJob({
+      fabric_id: fabricRecord.id,
+      generation_mode: "initial",
+      prompt_note: null,
+      sofa_id: sofaRecord.id,
+      visual_matrix_column_id: visualMatrixColumnRecord.id,
+    });
+
+    expect(result).toMatchObject({
+      fabric_id: fabricRecord.id,
+      generation_mode: "initial",
+      render_cell_id: fabricRenderJobRecord.render_cell_id,
+      sofa_id: sofaRecord.id,
+      status: "queued",
+      visual_matrix_column_id: visualMatrixColumnRecord.id,
+    });
+    expect(fakeSupabase.insertedJobs).toHaveLength(1);
+    expect(fakeSupabase.insertedJobs[0]).toMatchObject({
+      generation_mode: "initial",
+      sofa_id: sofaRecord.id,
+      target_sofa_asset_id: visualMatrixColumnRecord.current_source_photo.asset_id,
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://supabase.example/functions/v1/fabric-render-worker",
+      expect.objectContaining({
+        method: "POST",
+      }),
+    );
+  });
+});
+
 describe("admin catalog render candidate deletion", () => {
   it("deletes an unselected candidate and marks its asset deleted", async () => {
     const fakeSupabase = createFakeRenderCandidateDeleteSupabaseClient();
@@ -1300,9 +1346,29 @@ describe("admin catalog render candidate deletion", () => {
     expect(fakeSupabase.deletedAssetIds).toEqual([]);
   });
 
-  it("rejects deletion when the owning sofa is not draft", async () => {
+  it("deletes an unselected candidate while the owning sofa is published", async () => {
     const fakeSupabase = createFakeRenderCandidateDeleteSupabaseClient({
       sofaLifecycleState: "published",
+    });
+    supabaseMocks.createClient.mockReturnValue(fakeSupabase.client);
+    const store = createSupabaseAdminCatalogStore(createStoreEnv());
+
+    const result = await store.deleteRenderCandidate(
+      fabricRenderCandidateRecord.id,
+    );
+
+    expect(result).toBeNull();
+    expect(fakeSupabase.deletedCandidateIds).toEqual([
+      fabricRenderCandidateRecord.id,
+    ]);
+    expect(fakeSupabase.deletedAssetIds).toEqual([
+      fabricRenderCandidateRecord.asset_id,
+    ]);
+  });
+
+  it("rejects deletion when the owning sofa is archived", async () => {
+    const fakeSupabase = createFakeRenderCandidateDeleteSupabaseClient({
+      sofaLifecycleState: "archived",
     });
     supabaseMocks.createClient.mockReturnValue(fakeSupabase.client);
     const store = createSupabaseAdminCatalogStore(createStoreEnv());
@@ -1327,6 +1393,233 @@ function createStoreEnv(): NodeJS.ProcessEnv {
     NEXT_PUBLIC_SUPABASE_URL: "https://supabase.example",
     SUPABASE_SERVICE_ROLE_KEY: "service-role-key",
   };
+}
+
+function createFakeFabricRenderJobCreateSupabaseClient(input: {
+  sofaLifecycleState: string;
+}) {
+  const insertedJobs: Array<Record<string, unknown>> = [];
+  const sourcePhoto = visualMatrixColumnRecord.current_source_photo;
+  const assignment = {
+    assigned_at: "2026-04-28T10:05:00.000Z",
+    fabric_id: fabricRecord.id,
+    public_order: 1,
+    sofa_id: sofaRecord.id,
+    updated_at: "2026-04-28T10:05:00.000Z",
+  };
+  const renderCell = {
+    accepted_fabric_render_candidate_id: null,
+    current_private_asset_id: null,
+    current_public_asset_id: "00000000-0000-4000-8000-000000000911",
+    fabric_id: fabricRecord.id,
+    id: fabricRenderJobRecord.render_cell_id,
+    sofa_id: sofaRecord.id,
+    source_photo_id: null,
+    source_type: "ai_generated",
+    updated_at: "2026-04-28T10:35:00.000Z",
+    visual_matrix_column_id: visualMatrixColumnRecord.id,
+  };
+  const client = {
+    from(table: string) {
+      return createFakeFabricRenderJobCreateQuery({
+        assignment,
+        insertedJobs,
+        renderCell,
+        sofaLifecycleState: input.sofaLifecycleState,
+        sourcePhoto,
+        table,
+      });
+    },
+  };
+
+  return {
+    client,
+    insertedJobs,
+  };
+}
+
+function createFakeFabricRenderJobCreateQuery(input: {
+  assignment: Record<string, unknown>;
+  insertedJobs: Array<Record<string, unknown>>;
+  renderCell: Record<string, unknown>;
+  sofaLifecycleState: string;
+  sourcePhoto: Record<string, unknown>;
+  table: string;
+}) {
+  const filters = new Map<string, unknown>();
+  let mode: "select" | "insert" = "select";
+  let pendingInsert: Record<string, unknown> | null = null;
+
+  const query = {
+    eq: vi.fn((column: string, value: unknown) => {
+      filters.set(column, value);
+
+      return query;
+    }),
+    in: vi.fn((column: string, values: unknown[]) => {
+      filters.set(column, values);
+
+      if (input.table === "fabric_render_jobs") {
+        return query;
+      }
+
+      if (input.table === "fabrics") {
+        return Promise.resolve({
+          data: values.includes(fabricRecord.id) ? [fabricRecord] : [],
+          error: null,
+        });
+      }
+
+      if (input.table === "sofa_source_photos") {
+        return Promise.resolve({
+          data: values.includes(input.sourcePhoto.id) ? [input.sourcePhoto] : [],
+          error: null,
+        });
+      }
+
+      if (input.table === "storage_assets") {
+        const assets = [
+          swatchAsset,
+          aiReferenceAsset,
+          input.sourcePhoto.asset,
+        ].filter(
+          (asset): asset is Record<string, unknown> =>
+            typeof asset === "object" &&
+            asset !== null &&
+            "id" in asset &&
+            values.includes(asset.id),
+        );
+
+        return Promise.resolve({
+          data: assets,
+          error: null,
+        });
+      }
+
+      return Promise.resolve({
+        data: [],
+        error: null,
+      });
+    }),
+    insert: vi.fn((payload: Record<string, unknown>) => {
+      mode = "insert";
+      pendingInsert = payload;
+
+      return query;
+    }),
+    is: vi.fn((column: string, value: unknown) => {
+      filters.set(column, value);
+
+      return query;
+    }),
+    maybeSingle: vi.fn(async () => {
+      if (input.table === "sofas") {
+        return {
+          data: {
+            id: sofaRecord.id,
+            lifecycle_state: input.sofaLifecycleState,
+          },
+          error: null,
+        };
+      }
+
+      if (input.table === "fabrics") {
+        return {
+          data: filters.get("id") === fabricRecord.id ? fabricRecord : null,
+          error: null,
+        };
+      }
+
+      if (input.table === "visual_matrix_columns") {
+        return {
+          data:
+            filters.get("id") === visualMatrixColumnRecord.id
+              ? visualMatrixColumnRecord
+              : null,
+          error: null,
+        };
+      }
+
+      if (input.table === "sofa_fabrics") {
+        return {
+          data:
+            filters.get("sofa_id") === sofaRecord.id &&
+            filters.get("fabric_id") === fabricRecord.id
+              ? input.assignment
+              : null,
+          error: null,
+        };
+      }
+
+      if (input.table === "sofa_render_cells") {
+        return {
+          data:
+            filters.get("sofa_id") === sofaRecord.id &&
+            filters.get("fabric_id") === fabricRecord.id &&
+            filters.get("visual_matrix_column_id") === visualMatrixColumnRecord.id
+              ? input.renderCell
+              : null,
+          error: null,
+        };
+      }
+
+      if (input.table === "ai_prompt_definitions") {
+        return {
+          data: {
+            active_version_id: "00000000-0000-4000-8000-000000000919",
+            id: "00000000-0000-4000-8000-000000000918",
+            prompt_key: "fabric_render.initial",
+          },
+          error: null,
+        };
+      }
+
+      if (input.table === "ai_prompt_versions") {
+        return {
+          data: {
+            id: "00000000-0000-4000-8000-000000000919",
+            version_number: 7,
+          },
+          error: null,
+        };
+      }
+
+      if (input.table === "fabric_render_jobs") {
+        return {
+          data: null,
+          error: null,
+        };
+      }
+
+      return {
+        data: null,
+        error: null,
+      };
+    }),
+    select: vi.fn(() => query),
+    single: vi.fn(async () => {
+      if (input.table === "fabric_render_jobs" && mode === "insert") {
+        const insertedJob = {
+          ...fabricRenderJobRecord,
+          ...pendingInsert,
+          id: "00000000-0000-4000-8000-000000000921",
+        };
+        input.insertedJobs.push(insertedJob);
+
+        return {
+          data: insertedJob,
+          error: null,
+        };
+      }
+
+      return {
+        data: null,
+        error: null,
+      };
+    }),
+  };
+
+  return query;
 }
 
 function createFakeRenderCandidateDeleteSupabaseClient(
