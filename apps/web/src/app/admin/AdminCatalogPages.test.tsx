@@ -4797,6 +4797,112 @@ describe("Admin catalog pages", () => {
     expect(dependencies.getFabricRenderJob).not.toHaveBeenCalled();
   });
 
+  it("keeps render preparation controls available for a published sofa", async () => {
+    const sofaId = "00000000-0000-4000-8000-000000000701";
+    const fabricId = "00000000-0000-4000-8000-000000000903";
+    const columnId = "00000000-0000-4000-8000-000000000904";
+    const cellId = "00000000-0000-4000-8000-000000000905";
+    const assignedFabric = {
+      assigned_at: "2026-04-28T10:15:00.000Z",
+      fabric: {
+        ai_reference_asset: null,
+        ai_reference_asset_id: "00000000-0000-4000-8000-000000000902",
+        archived_at: null,
+        created_at: "2026-04-28T10:00:00.000Z",
+        id: fabricId,
+        internal_name: "Internal fabric",
+        is_premium: false,
+        lifecycle_state: "active",
+        public_name: "Boucle ivoire",
+        swatch_asset: null,
+        swatch_asset_id: "00000000-0000-4000-8000-000000000901",
+        swatch_preview_url: null,
+        updated_at: "2026-04-28T10:00:00.000Z",
+      },
+      fabric_id: fabricId,
+      public_order: 1,
+      sofa_id: sofaId,
+      updated_at: "2026-04-28T10:15:00.000Z",
+    };
+    const visualColumn = {
+      admin_label: "Front",
+      created_at: "2026-04-28T10:00:00.000Z",
+      current_source_photo: null,
+      current_source_photo_id: "00000000-0000-4000-8000-000000000906",
+      deleted_at: null,
+      id: columnId,
+      public_label: "Front",
+      sequence: 1,
+      sofa_id: sofaId,
+      updated_at: "2026-04-28T10:00:00.000Z",
+    };
+    const renderCell = {
+      blockers: [],
+      can_generate_initial: true,
+      candidate_count: 1,
+      current_private_asset_id: "00000000-0000-4000-8000-000000000907",
+      current_private_preview_url: null,
+      current_public_asset_id: "00000000-0000-4000-8000-000000000908",
+      fabric_id: fabricId,
+      has_private_render: true,
+      has_public_render: true,
+      id: cellId,
+      latest_job: null,
+      sofa_id: sofaId,
+      source_photo_id: visualColumn.current_source_photo_id,
+      source_type: "ai_generated",
+      updated_at: "2026-04-28T10:00:00.000Z",
+      visual_matrix_column_id: columnId,
+    };
+    const dependencies = createDependencies({
+      getSofa: vi.fn(async () => ({
+        archived_at: null,
+        created_at: "2026-04-28T10:00:00.000Z",
+        depth_cm: 95,
+        footprint_measurements: null,
+        footprint_type: null,
+        height_cm: 82,
+        id: sofaId,
+        internal_name: "Manual test sofa",
+        lifecycle_state: "published",
+        manual_public_order: null,
+        public_description: "Manual copy",
+        public_name: "Canape test",
+        public_slug: "canape-test",
+        shopify_order_url: "https://example.com/products/manual-test",
+        tags: [],
+        updated_at: "2026-04-28T10:45:00.000Z",
+        length_cm: 220,
+      })),
+      getRenderCoverage: vi.fn(async () => ({
+        render_cells: [renderCell],
+        sofa_fabrics: [assignedFabric],
+        sofa_id: sofaId,
+        visual_matrix_columns: [visualColumn],
+      })),
+      listSofaFabrics: vi.fn(async () => [assignedFabric]),
+      listVisualMatrixColumns: vi.fn(async () => [visualColumn]),
+    });
+
+    render(<AdminSofaEditPage dependencies={dependencies} sofaId={sofaId} />);
+
+    await screen.findByRole("heading", { name: "Manual test sofa" });
+    fireEvent.click(screen.getByRole("tab", { name: /Rendus/i }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /Boucle ivoire, Front : Prêt/i }),
+    );
+
+    expect(
+      await screen.findByRole("button", { name: "Voir les variantes" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Générer une nouvelle variante" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Remplacer manuellement" }),
+    ).toBeInTheDocument();
+  });
+
   it("refreshes publish blockers after manual render upload", async () => {
     // RU: Эти данные описывают диван, у которого публикацию держит только недостающая картинка.
     // FR: Ces donnees decrivent un canape bloque seulement par une image manquante.
@@ -6369,6 +6475,13 @@ describe("Admin catalog pages", () => {
     expect(
       screen.queryByRole("button", { name: "Publier le canapé" }),
     ).not.toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Actualiser les rendus publics" }),
+    );
+
+    await waitFor(() => {
+      expect(dependencies.publishSofa).toHaveBeenCalledTimes(2);
+    });
 
     fireEvent.click(
       screen.getByRole("button", { name: "Retirer la publication" }),

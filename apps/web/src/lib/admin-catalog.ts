@@ -2547,10 +2547,11 @@ export function createSupabaseAdminCatalogStore(
         };
       }
 
-      if (sofa.lifecycle_state !== "draft") {
+      if (!canEditPrivateRenderState(sofa.lifecycle_state)) {
         return {
           code: "SOFA_CONFLICT",
-          message: "Only draft sofa render candidates can be deleted.",
+          message:
+            "Only draft or published sofa render candidates can be deleted.",
           status: 409,
         };
       }
@@ -2688,6 +2689,10 @@ export function createSupabaseAdminCatalogStore(
         };
       }
 
+      const previousPublicRenderAssets =
+        sofa.lifecycle_state === "published"
+          ? await collectPublicRenderAssetsForSofa(client, sofaId)
+          : null;
       const coverage = await fetchAdminRenderCoverage(client, sofaId, env);
 
       if (!coverage) {
@@ -2713,6 +2718,13 @@ export function createSupabaseAdminCatalogStore(
         throw mapSofaPublicationRpcError(error, {
           conflictMessage: "Sofa could not be published.",
         });
+      }
+
+      if (previousPublicRenderAssets) {
+        await deactivateAndRemovePublicRenderAssets(
+          client,
+          previousPublicRenderAssets,
+        );
       }
 
       return fetchSofaWithTags(client, sofaId);
@@ -2864,10 +2876,10 @@ export function createSupabaseAdminCatalogStore(
 
       const sofa = await fetchSofaLifecycle(client, renderCell.sofa_id);
 
-      if (sofa?.lifecycle_state !== "draft") {
+      if (!canEditPrivateRenderState(sofa?.lifecycle_state)) {
         return {
           code: "SOFA_CONFLICT",
-          message: "Only draft sofa render cells can be edited.",
+          message: "Only draft or published sofa render cells can be edited.",
           status: 409,
         };
       }
@@ -2909,7 +2921,10 @@ export function createSupabaseAdminCatalogStore(
         .update({
           accepted_fabric_render_candidate_id: null,
           current_private_asset_id: input.asset_id,
-          current_public_asset_id: null,
+          current_public_asset_id:
+            sofa?.lifecycle_state === "published"
+              ? renderCell.current_public_asset_id
+              : null,
           source_photo_id: null,
           source_type: "manual_upload",
           updated_at: new Date().toISOString(),
@@ -3232,10 +3247,10 @@ export function createSupabaseAdminCatalogStore(
 
       const sofa = await fetchSofaLifecycle(client, renderCell.sofa_id);
 
-      if (sofa?.lifecycle_state !== "draft") {
+      if (!canEditPrivateRenderState(sofa?.lifecycle_state)) {
         return {
           code: "SOFA_CONFLICT",
-          message: "Only draft sofa render cells can be edited.",
+          message: "Only draft or published sofa render cells can be edited.",
           status: 409,
         };
       }
@@ -3280,7 +3295,10 @@ export function createSupabaseAdminCatalogStore(
         .update({
           accepted_fabric_render_candidate_id: candidateId,
           current_private_asset_id: candidate.asset_id,
-          current_public_asset_id: null,
+          current_public_asset_id:
+            sofa?.lifecycle_state === "published"
+              ? renderCell.current_public_asset_id
+              : null,
           source_type: "ai_generated",
           updated_at: now,
         })
@@ -3307,6 +3325,10 @@ export function createSupabaseAdminCatalogStore(
       return acceptedCandidate;
     },
   };
+}
+
+function canEditPrivateRenderState(lifecycleState: string | undefined): boolean {
+  return lifecycleState === "draft" || lifecycleState === "published";
 }
 
 const SOFA_SELECT = [
@@ -6663,10 +6685,10 @@ async function validateInitialRenderJobInput(
     };
   }
 
-  if (sofa.lifecycle_state !== "draft") {
+  if (!canEditPrivateRenderState(sofa.lifecycle_state)) {
     return {
       code: "SOFA_CONFLICT",
-      message: "Only draft sofas can queue fabric render jobs.",
+      message: "Only draft or published sofas can queue fabric render jobs.",
       status: 409,
     };
   }
