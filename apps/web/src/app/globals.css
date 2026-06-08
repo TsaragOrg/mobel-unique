@@ -3935,8 +3935,19 @@ button:disabled {
 .admin-ai-prompt-editor-heading {
   align-items: flex-start;
   display: flex;
-  gap: 16px;
-  justify-content: space-between;
+  flex-direction: column;
+  gap: 12px;
+  justify-content: flex-start;
+}
+
+.admin-ai-prompt-editor-heading,
+.admin-ai-prompt-body-field {
+  min-width: 0;
+}
+
+.admin-ai-prompt-editor-heading > div:first-child {
+  min-width: 0;
+  width: 100%;
 }
 
 .admin-ai-prompt-editor-heading h2 {
@@ -3955,17 +3966,25 @@ button:disabled {
 }
 
 .admin-ai-prompt-meta {
-  align-items: flex-end;
+  align-items: flex-start;
   display: flex;
-  flex: 0 0 auto;
-  flex-direction: column;
+  flex: 0 1 auto;
+  flex-direction: row;
+  flex-wrap: wrap;
   gap: 6px;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .admin-ai-prompt-meta span {
   border: 1px solid var(--admin-line, #dfdfdf);
   border-radius: 999px;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 4px 8px;
+  text-align: left;
+  white-space: normal;
 }
 
 .admin-ai-prompt-body-field textarea {
@@ -3973,7 +3992,9 @@ button:disabled {
     ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
     monospace;
   line-height: 1.5;
+  max-width: 100%;
   min-height: 360px;
+  min-width: 0;
   resize: vertical;
 }
 
@@ -4156,8 +4177,13 @@ button:disabled {
 
   .admin-ai-prompt-meta {
     align-items: flex-start;
+    flex: 0 1 auto;
     flex-direction: row;
     flex-wrap: wrap;
+  }
+
+  .admin-ai-prompt-meta span {
+    text-align: left;
   }
 }
 
