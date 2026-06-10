@@ -1,3 +1,12 @@
+/*
+RU: Этот файл нужен для страницы Reglages в админке.
+RU: Пользователь видит список prompt IA, поле для текста и разрешенные переменные.
+RU: Пользователь может выбрать prompt, изменить текст, проверить его, посмотреть пример, сохранить или вернуть текст по умолчанию.
+FR: Ce fichier sert a la page Reglages dans l'administration.
+FR: L'utilisateur voit la liste des prompts IA, le champ de texte et les variables autorisees.
+FR: L'utilisateur peut choisir un prompt, modifier le texte, le verifier, voir un exemple, enregistrer ou revenir au texte par defaut.
+*/
+
 "use client";
 
 import { useRouter } from "next/navigation";
@@ -14,7 +23,7 @@ import {
   formatAdminApiErrorMessage,
   formatAdminErrorMessage,
 } from "./admin-error-messages";
-import { ADMIN_COPY, ADMIN_LOCALE } from "./admin-copy";
+import { ADMIN_COPY } from "./admin-copy";
 import { AdminPageHeader, AdminShell } from "./AdminShell";
 
 type SettingsPageState = "checking" | "forbidden" | "ready";
@@ -88,11 +97,6 @@ export interface AdminPromptPreviewResult extends AdminPromptValidationResult {
 }
 
 export interface AdminSettingsPageDependencies {
-  activateAiPromptVersion(
-    accessToken: string,
-    promptKey: string,
-    versionId: string,
-  ): Promise<AdminPromptDetail>;
   clearTrustedDevice(): Promise<void>;
   getAccessToken(): Promise<string | null>;
   getAiPrompt(
@@ -136,12 +140,17 @@ export default function AdminSettingsPage({
 }: {
   dependencies?: AdminSettingsPageDependencies;
 }) {
+  // RU: Эти значения подключают переходы страницы и набор действий для запросов.
+  // FR: Ces valeurs relient les changements de page et les actions pour les demandes.
   const router = useRouter();
   const defaultDependencies = useMemo(
     () => createDefaultDependencies((path) => router.replace(path)),
     [router],
   );
   const activeDependencies = dependencies ?? defaultDependencies;
+
+  // RU: Эти значения хранят сообщения, выбранный prompt и текст в поле.
+  // FR: Ces valeurs gardent les informations visibles et le prompt choisi.
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [changeNote, setChangeNote] = useState("");
   const [draftBody, setDraftBody] = useState("");
@@ -156,13 +165,15 @@ export default function AdminSettingsPage({
   const [selectedPromptKey, setSelectedPromptKey] = useState<string | null>(
     null,
   );
-  const [selectedVersionId, setSelectedVersionId] = useState<string | null>(
-    null,
-  );
   const [validation, setValidation] =
     useState<AdminPromptValidationResult | null>(null);
+
+  // RU: Эта ссылка помогает вернуть курсор в поле prompt после вставки переменной.
+  // FR: Ce lien aide a remettre le curseur dans le champ prompt apres l'insertion d'une variable.
   const textAreaRef = useRef<HTMLTextAreaElement | null>(null);
 
+  // RU: Этот автоматический блок проверяет, можно ли открыть админку.
+  // FR: Ce bloc automatique verifie si l'administration peut etre ouverte.
   useEffect(() => {
     let isCurrent = true;
 
@@ -224,6 +235,8 @@ export default function AdminSettingsPage({
     };
   }, [activeDependencies]);
 
+  // RU: Этот автоматический блок загружает список prompt после входа администратора.
+  // FR: Ce bloc automatique charge la liste des prompts apres l'entree de l'administrateur.
   useEffect(() => {
     if (pageState !== "ready" || !accessToken) {
       return;
@@ -266,6 +279,8 @@ export default function AdminSettingsPage({
     };
   }, [accessToken, activeDependencies, pageState]);
 
+  // RU: Этот автоматический блок загружает выбранный prompt и кладет его текст в поле.
+  // FR: Ce bloc automatique charge le prompt choisi et place son texte dans le champ.
   useEffect(() => {
     if (pageState !== "ready" || !accessToken || !selectedPromptKey) {
       return;
@@ -294,9 +309,6 @@ export default function AdminSettingsPage({
         setDraftBody(nextPrompt.active_version?.body ?? "");
         setChangeNote("");
         setPreview(null);
-        setSelectedVersionId(
-          nextPrompt.active_version_id ?? nextPrompt.versions[0]?.id ?? null,
-        );
         setValidation(null);
       } catch (error) {
         if (isCurrent) {
@@ -322,6 +334,8 @@ export default function AdminSettingsPage({
     selectedPromptKey,
   ]);
 
+  // RU: Эта функция запускается кнопкой Valider и проверяет текст prompt.
+  // FR: Cette fonction est lancee par le bouton Valider et verifie le texte du prompt.
   async function handleValidate() {
     if (!accessToken || !prompt) {
       return;
@@ -350,6 +364,8 @@ export default function AdminSettingsPage({
     }
   }
 
+  // RU: Эта функция запускается кнопкой Previsualiser и показывает пример prompt.
+  // FR: Cette fonction est lancee par le bouton Previsualiser et montre un exemple du prompt.
   async function handlePreview() {
     if (!accessToken || !prompt) {
       return;
@@ -379,6 +395,8 @@ export default function AdminSettingsPage({
     }
   }
 
+  // RU: Эта функция запускается кнопкой Enregistrer и сохраняет новый текст prompt.
+  // FR: Cette fonction est lancee par le bouton Enregistrer et sauvegarde le nouveau texte du prompt.
   async function handleSave() {
     if (!accessToken || !prompt || draftBody.trim().length === 0) {
       return;
@@ -406,6 +424,8 @@ export default function AdminSettingsPage({
     }
   }
 
+  // RU: Эта функция запускается кнопкой Reinitialiser и возвращает текст по умолчанию.
+  // FR: Cette fonction est lancee par le bouton Reinitialiser et remet le texte par defaut.
   async function handleReset() {
     if (!accessToken || !prompt) {
       return;
@@ -429,38 +449,13 @@ export default function AdminSettingsPage({
     }
   }
 
-  async function handleActivateVersion(versionId: string) {
-    if (!accessToken || !prompt) {
-      return;
-    }
-
-    setIsBusy(true);
-    setErrorMessage(null);
-    setFeedbackMessage(null);
-
-    try {
-      const updatedPrompt = await activeDependencies.activateAiPromptVersion(
-        accessToken,
-        prompt.prompt_key,
-        versionId,
-      );
-      updateActivePrompt(updatedPrompt);
-      setFeedbackMessage(ADMIN_COPY.settings.feedback.versionActivated);
-    } catch (error) {
-      setErrorMessage(formatAdminErrorMessage(error));
-    } finally {
-      setIsBusy(false);
-    }
-  }
-
+  // RU: Эта функция обновляет экран после сохранения или возврата prompt.
+  // FR: Cette fonction met a jour l'ecran apres l'enregistrement ou le retour du prompt.
   function updateActivePrompt(updatedPrompt: AdminPromptDetail) {
     setPrompt(updatedPrompt);
     setDraftBody(updatedPrompt.active_version?.body ?? "");
     setChangeNote("");
     setPreview(null);
-    setSelectedVersionId(
-      updatedPrompt.active_version_id ?? updatedPrompt.versions[0]?.id ?? null,
-    );
     setValidation(null);
     setPrompts((currentPrompts) =>
       currentPrompts.map((item) =>
@@ -474,6 +469,8 @@ export default function AdminSettingsPage({
     );
   }
 
+  // RU: Эта функция запускается при вводе текста в поле prompt.
+  // FR: Cette fonction est lancee quand le texte change dans le champ prompt.
   function handlePromptBodyChange(event: ChangeEvent<HTMLTextAreaElement>) {
     setDraftBody(event.target.value);
     setPreview(null);
@@ -481,6 +478,8 @@ export default function AdminSettingsPage({
     setFeedbackMessage(null);
   }
 
+  // RU: Эта функция запускается при выборе prompt в левом списке.
+  // FR: Cette fonction est lancee quand un prompt est choisi dans la liste de gauche.
   function handleSelectPrompt(promptKey: string) {
     if (promptKey === selectedPromptKey) {
       setPromptReloadNonce((currentValue) => currentValue + 1);
@@ -490,6 +489,8 @@ export default function AdminSettingsPage({
     setSelectedPromptKey(promptKey);
   }
 
+  // RU: Эта функция запускается кнопкой Inserer и добавляет переменную в текст.
+  // FR: Cette fonction est lancee par le bouton Inserer et ajoute une variable au texte.
   function insertVariable(variableName: string) {
     const token = `{{${variableName}}}`;
     const element = textAreaRef.current;
@@ -517,6 +518,8 @@ export default function AdminSettingsPage({
   if (pageState === "checking") {
     return (
       <AdminShell showNavigation={false} variant="auth">
+        {/* RU: Эта область сообщает, что проверка доступа еще идет. */}
+        {/* FR: Cette zone indique que la verification de l'acces est en cours. */}
         <section className="admin-auth-card" aria-live="polite">
           <p className="admin-status-text" role="status">
             {ADMIN_COPY.auth.checkingSession}
@@ -529,6 +532,8 @@ export default function AdminSettingsPage({
   if (pageState === "forbidden") {
     return (
       <AdminShell showNavigation={false} variant="auth">
+        {/* RU: Эта область сообщает, что доступ к админке закрыт. */}
+        {/* FR: Cette zone indique que l'acces a l'administration est ferme. */}
         <section
           className="admin-auth-card"
           aria-labelledby="admin-denied-title"
@@ -546,6 +551,8 @@ export default function AdminSettingsPage({
 
   return (
     <AdminShell>
+      {/* RU: Эта область показывает Reglages с выбором prompt, редактором и переменными. */}
+      {/* FR: Cette zone montre Reglages avec le choix du prompt, l'editeur et les variables. */}
       <section className="admin-settings-page" aria-labelledby="admin-title">
         <AdminPageHeader
           description={ADMIN_COPY.settings.description}
@@ -588,12 +595,8 @@ export default function AdminSettingsPage({
               validation={validation}
             />
             <PromptSidebar
-              isBusy={isBusy}
-              onActivateVersion={handleActivateVersion}
               onInsertVariable={insertVariable}
-              onSelectVersion={setSelectedVersionId}
               prompt={prompt}
-              selectedVersionId={selectedVersionId}
             />
           </div>
         )}
@@ -623,6 +626,8 @@ function PromptList({
       className="admin-ai-prompt-list"
       aria-label={ADMIN_COPY.settings.labels.promptList}
     >
+      {/* RU: Эта область показывает prompt, которые можно выбрать. */}
+      {/* FR: Cette zone montre les prompts que l'on peut choisir. */}
       <h2>{ADMIN_COPY.settings.labels.promptList}</h2>
       <div className="admin-ai-prompt-list-buttons">
         {groupedPrompts.map((group) => (
@@ -693,6 +698,8 @@ function PromptEditor({
       className="admin-ai-prompt-editor"
       aria-labelledby="admin-ai-prompt-editor-title"
     >
+      {/* RU: Эта область показывает описание prompt и поле для текста. */}
+      {/* FR: Cette zone montre la description du prompt et le champ de texte. */}
       <div className="admin-ai-prompt-editor-heading">
         <div>
           <p className="admin-eyebrow">{prompt.prompt_key}</p>
@@ -704,10 +711,6 @@ function PromptEditor({
           {prompt.is_advanced ? (
             <span>{ADMIN_COPY.settings.advanced}</span>
           ) : null}
-          <span>
-            {ADMIN_COPY.settings.labels.activeVersion}{" "}
-            {prompt.active_version?.version_number ?? "-"}
-          </span>
         </div>
       </div>
       <label className="field admin-ai-prompt-body-field">
@@ -767,6 +770,8 @@ function PromptEditor({
       {validation ? <PromptValidationResult result={validation} /> : null}
       {preview?.rendered ? (
         <section className="admin-ai-prompt-preview">
+          {/* RU: Эта область показывает пример prompt с подставленными значениями. */}
+          {/* FR: Cette zone montre un exemple du prompt avec les valeurs ajoutees. */}
           <h3>{ADMIN_COPY.settings.labels.preview}</h3>
           <pre>{preview.rendered}</pre>
         </section>
@@ -803,32 +808,20 @@ function PromptValidationResult({
 }
 
 function PromptSidebar({
-  isBusy,
-  onActivateVersion,
   onInsertVariable,
-  onSelectVersion,
   prompt,
-  selectedVersionId,
 }: {
-  isBusy: boolean;
-  onActivateVersion(versionId: string): void;
   onInsertVariable(variableName: string): void;
-  onSelectVersion(versionId: string): void;
   prompt: AdminPromptDetail | null;
-  selectedVersionId: string | null;
 }) {
   if (!prompt) {
     return <aside className="admin-ai-prompt-sidebar" />;
   }
 
-  const selectedVersion =
-    prompt.versions.find((version) => version.id === selectedVersionId) ??
-    prompt.active_version ??
-    prompt.versions[0] ??
-    null;
-
   return (
     <aside className="admin-ai-prompt-sidebar">
+      {/* RU: Эта область показывает только разрешенные переменные, без версий prompt. */}
+      {/* FR: Cette zone montre seulement les variables autorisees, sans versions du prompt. */}
       <section aria-labelledby="admin-ai-prompt-variables-title">
         <h2 id="admin-ai-prompt-variables-title">
           {ADMIN_COPY.settings.labels.allowedVariables}
@@ -856,61 +849,6 @@ function PromptSidebar({
             </article>
           ))}
         </div>
-      </section>
-      <section aria-labelledby="admin-ai-prompt-history-title">
-        <h2 id="admin-ai-prompt-history-title">
-          {ADMIN_COPY.settings.labels.history}
-        </h2>
-        <div className="admin-ai-version-list">
-          {prompt.versions.map((version) => (
-            <article className="admin-ai-version" key={version.id}>
-              <button
-                aria-pressed={version.id === selectedVersion?.id}
-                className={
-                  version.id === selectedVersion?.id
-                    ? "admin-ai-version-button admin-ai-version-button-active"
-                    : "admin-ai-version-button"
-                }
-                onClick={() => onSelectVersion(version.id)}
-                type="button"
-              >
-                <strong>{`Version ${version.version_number}`}</strong>
-              </button>
-              <div className="admin-ai-version-badges">
-                {version.id === prompt.active_version_id ? (
-                  <span>{ADMIN_COPY.settings.labels.active}</span>
-                ) : null}
-                {version.id === prompt.default_version_id ? (
-                  <span>{ADMIN_COPY.settings.labels.seededDefault}</span>
-                ) : null}
-              </div>
-              <span>{formatDate(version.created_at)}</span>
-              {version.change_note ? <p>{version.change_note}</p> : null}
-            </article>
-          ))}
-        </div>
-        {selectedVersion ? (
-          <section
-            className="admin-ai-version-body"
-            aria-labelledby="admin-ai-version-body-title"
-          >
-            <h3 id="admin-ai-version-body-title">
-              {ADMIN_COPY.settings.labels.versionBody}{" "}
-              {selectedVersion.version_number}
-            </h3>
-            <pre>{selectedVersion.body}</pre>
-            {selectedVersion.id !== prompt.active_version_id ? (
-              <button
-                className="admin-primary-button"
-                disabled={isBusy}
-                onClick={() => onActivateVersion(selectedVersion.id)}
-                type="button"
-              >
-                {ADMIN_COPY.settings.actions.activateVersion}
-              </button>
-            ) : null}
-          </section>
-        ) : null}
       </section>
     </aside>
   );
@@ -961,28 +899,10 @@ function groupPromptsByWorkflow(prompts: AdminPromptListItem[]) {
   return groups;
 }
 
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat(ADMIN_LOCALE, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
-}
-
 function createDefaultDependencies(
   redirect: (path: string) => void,
 ): AdminSettingsPageDependencies {
   return {
-    async activateAiPromptVersion(accessToken, promptKey, versionId) {
-      const data = await requestAdminJson(
-        accessToken,
-        `/api/admin/ai-prompts/${encodeURIComponent(promptKey)}/versions/${encodeURIComponent(versionId)}/activate`,
-        {
-          method: "POST",
-        },
-      );
-
-      return data.prompt as AdminPromptDetail;
-    },
     async clearTrustedDevice() {
       await fetch("/api/admin/logout", {
         method: "POST",

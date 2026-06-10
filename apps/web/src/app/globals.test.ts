@@ -280,3 +280,76 @@ describe("global public catalog styles", () => {
   }`);
   });
 });
+
+describe("global admin settings styles", () => {
+  it("keeps AI prompt list button text aligned to the left edge", () => {
+    const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8")
+      .replace(/\r\n/g, "\n");
+
+    expect(css).toContain(`.admin-ai-prompt-list-button {
+  background: #ffffff;
+  border: 1px solid var(--admin-line, #dfdfdf);
+  border-radius: 6px;
+  color: var(--admin-ink, #0b0b0b);
+  display: grid;
+  gap: 5px;
+  justify-content: stretch;
+  justify-items: start;`);
+    expect(css).toContain(`.admin-ai-prompt-list-button span,
+.admin-ai-prompt-list-button small {
+  justify-self: start;
+  text-align: left;
+}`);
+  });
+
+  it("places AI prompt heading badges below the title without truncation", () => {
+    const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8")
+      .replace(/\r\n/g, "\n");
+
+    expect(css).toContain(`.admin-ai-prompt-editor-heading {
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  justify-content: flex-start;
+}`);
+    expect(css).toContain(`.admin-ai-prompt-editor-heading > div:first-child {
+  min-width: 0;
+  width: 100%;
+}`);
+    expect(css).toContain(`.admin-ai-prompt-editor-heading,
+.admin-ai-prompt-body-field {
+  min-width: 0;
+}`);
+    expect(css).toContain(`.admin-ai-prompt-meta {
+  align-items: flex-start;
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+}`);
+    expect(css).toContain(`.admin-ai-prompt-meta span {
+  border: 1px solid var(--admin-line, #dfdfdf);
+  border-radius: 999px;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 4px 8px;
+  text-align: left;
+  white-space: normal;
+}`);
+    expect(css).toContain(`.admin-ai-prompt-body-field textarea {
+  font-family:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+    monospace;
+  line-height: 1.5;
+  max-width: 100%;
+  min-height: 360px;
+  min-width: 0;
+  resize: vertical;
+}`);
+  });
+});
